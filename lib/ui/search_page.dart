@@ -247,7 +247,7 @@ class _SearchPageState extends State<SearchPage> {
                               return Card(
                                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                                 child: ListTile(
-                                  leading: (!t.planned && !isTr && emojiOf(catObj) != null) ? categoryGlyph(catObj, color: icoColor) : Icon(t.planned ? ic(Icons.schedule) : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: icoColor),
+                                  leading: (!isTr && emojiOf(catObj) != null) ? categoryGlyph(catObj, color: t.planned ? Theme.of(context).colorScheme.outline : icoColor) : Icon(((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: t.planned ? Theme.of(context).colorScheme.outline : icoColor),
                                   title: Text(t.note.isEmpty ? (cat ?? where) : t.note),
                                   subtitle: Text('${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}'),
                                   trailing: Text('${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',

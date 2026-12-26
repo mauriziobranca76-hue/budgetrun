@@ -819,13 +819,19 @@ class _HomePageState extends State<HomePage> {
         !t.date.isAfter(
           DateTime(now.year, now.month, now.day, 23, 59, 59),
         ); // data arrivata
-    return ListTile(
+    final tile = ListTile(
+      tileColor: t.planned
+          ? scheme.surfaceContainerHighest.withValues(alpha: .55)
+          : null,
+      // Stessa icona della categoria anche per i movimenti previsti: li distingue il grigio e la trasparenza.
       leading: CircleAvatar(
-        backgroundColor: (catColor ?? color).withValues(alpha: .12),
-        child: (!t.planned && emojiOf(cat) != null && k != TxKind.transfer)
-            ? categoryGlyph(cat, color: color)
+        backgroundColor: t.planned
+            ? scheme.outline.withValues(alpha: .15)
+            : (catColor ?? color).withValues(alpha: .12),
+        child: (emojiOf(cat) != null && k != TxKind.transfer)
+            ? categoryGlyph(cat, color: t.planned ? scheme.outline : color)
             : Icon(
-                t.planned ? ic(Icons.schedule) : (catIcon ?? icon),
+                catIcon ?? icon,
                 color: t.planned ? scheme.outline : (catColor ?? color),
               ),
       ),
@@ -907,6 +913,8 @@ class _HomePageState extends State<HomePage> {
               if (ok == true) await db.unconfirmTransaction(t.id);
             },
     );
+    // Previsti: più trasparenti (meno ancora quelli già da confermare, che richiedono un'azione).
+    return t.planned ? Opacity(opacity: due ? .85 : .6, child: tile) : tile;
   }
 
   List<Widget> _calendarSection(

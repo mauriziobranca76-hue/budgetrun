@@ -11,6 +11,9 @@ DateTime recurringDate(Period p, int day, int startDay) {
   return DateTime(base.year, base.month, day > last ? last : day);
 }
 
+/// Le spese che cadono di domenica slittano al lunedì.
+DateTime skipSunday(DateTime d) => d.weekday == DateTime.sunday ? DateTime(d.year, d.month, d.day + 1) : d;
+
 /// Crea i movimenti ricorrenti mancanti, dal periodo iniziale fino a [monthsAhead] mesi dopo quello corrente.
 ///
 /// L'id è deterministico (`rec:<id>:<periodo>`): se due dispositivi generano lo
@@ -34,7 +37,8 @@ Future<int> generateRecurrings(AppDatabase db, {DateTime? now, int monthsAhead =
       final id = 'rec:${r.id}:${p.key}';
       final exists = await (db.select(db.transactions)..where((t) => t.id.equals(id))).getSingleOrNull();
       if (exists != null) continue;
-      final date = recurringDate(p, r.dayOfMonth, startDay);
+      var date = recurringDate(p, r.dayOfMonth, startDay);
+      if (r.kind == 'expense') date = skipSunday(date);
       await db.upsertTransaction(TransactionsCompanion.insert(
         id: id,
         kind: r.kind,
@@ -43,7 +47,8 @@ Future<int> generateRecurrings(AppDatabase db, {DateTime? now, int monthsAhead =
         categoryId: Value(r.categoryId),
         amountCents: r.amountCents,
         date: date,
-        period: p.key,
+        // Se lo slittamento porta nel periodo successivo (domenica a fine periodo), segue la data.
+        period: Period.forDate(date, startDay: startDay).key,
         note: Value(r.note),
         // Previsto finché la data non arriva; poi lo confermiamo noi (vedi sotto).
         planned: Value(date.isAfter(endOfToday)),
@@ -52,6 +57,23 @@ Future<int> generateRecurrings(AppDatabase db, {DateTime? now, int monthsAhead =
       created++;
     }
   }
+  // Una tantum: le spese ricorrenti già create, ancora previste, che cadono di domenica slittano al lunedì.
+  if ((await db.watchSetting('sundayShift').first) != 'done') {
+    final planned = await (db.select(db.transactions)
+          ..where((t) => t.planned.equals(true) & t.deleted.equals(false) & t.kind.equals('expense') & t.id.like('rec:%')))
+        .get();
+    for (final t in planned) {
+      if (t.date.weekday != DateTime.sunday) continue;
+      final d = skipSunday(t.date);
+      await (db.update(db.transactions)..where((x) => x.id.equals(t.id))).write(TransactionsCompanion(
+        date: Value(d),
+        period: Value(Period.forDate(d, startDay: startDay).key),
+        updatedAt: Value(AppDatabase.now()),
+      ));
+    }
+    await db.setSetting('sundayShift', 'done');
+  }
+
   // Un ricorrente eliminato porta via anche i suoi movimenti futuri ancora previsti.
   final liveIds = recs.map((r) => r.id).toSet();
   final orphans = await (db.select(db.transactions)

@@ -77,6 +77,24 @@ void main() {
     expect(rec, isEmpty);
   });
 
+  test('le spese di domenica slittano al lunedì solo per quel mese; le entrate no', () async {
+    await seedIfEmpty(db);
+    final acc = (await db.watchAccounts().first).first.id;
+    // Il 10 gennaio 2027 è domenica, il 10 febbraio e il 10 marzo no.
+    await db.upsertRecurring(RecurringsCompanion.insert(
+        id: 'spesa', kind: 'expense', accountId: acc, amountCents: 500, dayOfMonth: 10, fromPeriod: '2027-01', updatedAt: 1));
+    await db.upsertRecurring(RecurringsCompanion.insert(
+        id: 'stip', kind: 'income', accountId: acc, amountCents: 900, dayOfMonth: 10, fromPeriod: '2027-01', updatedAt: 1));
+    await generateRecurrings(db, now: DateTime(2027, 1, 3), monthsAhead: 2);
+    final all = await db.watchTransactions().first;
+    DateTime d(String id) => all.firstWhere((t) => t.id == id).date;
+    expect(d('rec:spesa:2027-01'), DateTime(2027, 1, 11)); // slitta al lunedì
+    expect(d('rec:spesa:2027-02'), DateTime(2027, 2, 10)); // torna al giorno impostato
+    expect(d('rec:spesa:2027-03'), DateTime(2027, 3, 10));
+    expect(d('rec:stip:2027-01'), DateTime(2027, 1, 10)); // le entrate restano
+    expect(skipSunday(DateTime(2027, 2, 28)), DateTime(2027, 3, 1));
+  });
+
   test('giorno 31 in un mese corto cade sull\'ultimo giorno', () {
     expect(recurringDate(Period.parse('2027-03'), 31, 26), DateTime(2027, 2, 28));
   });
