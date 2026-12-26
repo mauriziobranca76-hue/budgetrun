@@ -33,6 +33,10 @@ class Categories extends Table {
   IntColumn get updatedAt => integer()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
+  /// Icona scelta (chiave di `categoryIconChoices`) e colore ARGB; null = automatici.
+  TextColumn get icon => text().nullable()();
+  IntColumn get color => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -121,7 +125,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +133,10 @@ class AppDatabase extends _$AppDatabase {
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.createTable(recurrings);
           if (from == 3) await m.addColumn(transactions, transactions.holdPlanned);
+          if (from < 5) {
+            await m.addColumn(categories, categories.icon);
+            await m.addColumn(categories, categories.color);
+          }
           if (from < 3) {
             await m.addColumn(transactions, transactions.planned);
             // I movimenti già segnati nel futuro diventano "previsti".

@@ -9,32 +9,57 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  GtkWindow* window;
+  gboolean start_hidden;   // avviata con --minimized: parte nascosta (area di notifica)
+  gboolean close_to_tray;  // la X della finestra la nasconde invece di chiudere l'app
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// Dart può cambiare l'icona della finestra (tema scelto nelle impostazioni).
+// Dart controlla la finestra: icona, mostra/nascondi, chiusura nell'area di notifica.
 static void window_channel_cb(FlMethodChannel* channel, FlMethodCall* call,
                               gpointer user_data) {
-  GtkWindow* window = GTK_WINDOW(user_data);
+  MyApplication* self = MY_APPLICATION(user_data);
+  GtkWindow* window = self->window;
+  const gchar* name = fl_method_call_get_name(call);
+  FlValue* args = fl_method_call_get_args(call);
   g_autoptr(FlMethodResponse) response = NULL;
-  if (strcmp(fl_method_call_get_name(call), "setIcon") == 0) {
-    FlValue* args = fl_method_call_get_args(call);
-    if (fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
-      gtk_window_set_icon_from_file(window, fl_value_get_string(args), NULL);
-      response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
-    } else {
-      response = FL_METHOD_RESPONSE(
-          fl_method_error_response_new("bad-args", "Percorso atteso", NULL));
-    }
+  if (strcmp(name, "setIcon") == 0 && fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
+    gtk_window_set_icon_from_file(window, fl_value_get_string(args), NULL);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
+  } else if (strcmp(name, "show") == 0) {
+    gtk_widget_show(GTK_WIDGET(window));
+    gtk_window_deiconify(window);
+    gtk_window_present(window);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
+  } else if (strcmp(name, "hide") == 0) {
+    gtk_widget_hide(GTK_WIDGET(window));
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
+  } else if (strcmp(name, "isVisible") == 0) {
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(
+        fl_value_new_bool(gtk_widget_get_visible(GTK_WIDGET(window)))));
+  } else if (strcmp(name, "setCloseToTray") == 0 && fl_value_get_type(args) == FL_VALUE_TYPE_BOOL) {
+    self->close_to_tray = fl_value_get_bool(args);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
   }
   fl_method_call_respond(call, response, NULL);
 }
 
+// La X della finestra: con l'icona nell'area di notifica nasconde soltanto.
+static gboolean on_delete_event(GtkWidget* widget, GdkEvent* event, gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (self->close_to_tray) {
+    gtk_widget_hide(widget);
+    return TRUE;
+  }
+  return FALSE;
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
+  if (self->start_hidden) return;  // resta nell'area di notifica finché non la apri
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
@@ -42,8 +67,22 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
+  // Seconda apertura (es. dal menu) con l'app già in esecuzione: mostra la finestra esistente.
+  if (self->window != NULL) {
+    gtk_widget_show(GTK_WIDGET(self->window));
+    gtk_window_deiconify(self->window);
+    gtk_window_present(self->window);
+    return;
+  }
+
+  for (char** a = self->dart_entrypoint_arguments; a != NULL && *a != NULL; a++) {
+    if (strcmp(*a, "--minimized") == 0) self->start_hidden = TRUE;
+  }
+
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
+  g_signal_connect(window, "delete-event", G_CALLBACK(on_delete_event), self);
   gtk_window_set_default_size(window, 1280, 720);
 
   // If you want to use a header bar, uncomment the following lines.
@@ -98,7 +137,7 @@ static void my_application_activate(GApplication* application) {
         fl_engine_get_binary_messenger(fl_view_get_engine(view)),
         "budgetrun/window", FL_METHOD_CODEC(codec));
     fl_method_channel_set_method_call_handler(channel, window_channel_cb,
-                                              g_object_ref(window), g_object_unref);
+                                              g_object_ref(self), g_object_unref);
   }
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -170,5 +209,10 @@ MyApplication* my_application_new() {
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     // Un'unica istanza (aprirla di nuovo mostra la finestra);
+                                     // BUDGETRUN_MULTI=1 permette più copie, utile in sviluppo.
+                                     g_getenv("BUDGETRUN_MULTI") != NULL
+                                         ? G_APPLICATION_NON_UNIQUE
+                                         : G_APPLICATION_FLAGS_NONE,
+                                     nullptr));
 }

@@ -7,6 +7,7 @@ import '../core/summary.dart';
 import '../data/database.dart';
 import '../main.dart';
 import 'app_theme.dart';
+import 'category_icons.dart';
 import 'accounts_page.dart';
 import 'budget_page.dart';
 import 'search_page.dart';
@@ -29,6 +30,7 @@ class _HomePageState extends State<HomePage> {
   int _startDayCache = AppDatabase.defaultStartDay;
   DateTime? _day; // giorno selezionato nella vista calendario
   final Set<String> _selected = {}; // vuoto = tutti i conti
+  Map<String, Category> _cats = {}; // per icone e colori delle categorie
 
   @override
   void initState() {
@@ -52,11 +54,17 @@ class _HomePageState extends State<HomePage> {
           stream: db.watchAccounts(),
           builder: (context, accSnap) {
             final accounts = accSnap.data ?? const <Account>[];
-            return StreamBuilder<List<Transaction>>(
-              stream: db.watchTransactions(),
-              builder: (context, txSnap) {
-                final all = txSnap.data ?? const <Transaction>[];
-                return _scaffold(context, startDay, period, accounts, all);
+            return StreamBuilder<List<Category>>(
+              stream: db.watchCategories(),
+              builder: (context, catSnap) {
+                _cats = {for (final c in catSnap.data ?? const <Category>[]) c.id: c};
+                return StreamBuilder<List<Transaction>>(
+                  stream: db.watchTransactions(),
+                  builder: (context, txSnap) {
+                    final all = txSnap.data ?? const <Transaction>[];
+                    return _scaffold(context, startDay, period, accounts, all);
+                  },
+                );
               },
             );
           },
@@ -548,15 +556,18 @@ class _HomePageState extends State<HomePage> {
     final where = k == TxKind.transfer
         ? '${names[t.accountId] ?? '?'} → ${names[t.toAccountId] ?? '?'}'
         : names[t.accountId] ?? '?';
+    final cat = _cats[t.categoryId];
+    final catIcon = k == TxKind.transfer ? null : categoryIconData(cat);
+    final catColor = k == TxKind.transfer ? null : categoryColor(cat);
     final moved = t.period != Period.forDate(t.date, startDay: startDay).key;
     final now = DateTime.now();
     final due = t.planned && !t.date.isAfter(DateTime(now.year, now.month, now.day, 23, 59, 59)); // data arrivata
     return ListTile(
       leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: .12),
-          child: Icon(t.planned ? Icons.schedule : icon, color: t.planned ? scheme.outline : color)),
+          backgroundColor: (catColor ?? color).withValues(alpha: .12),
+          child: Icon(t.planned ? Icons.schedule : (catIcon ?? icon), color: t.planned ? scheme.outline : (catColor ?? color))),
       title: Text(t.note.isEmpty ? (k == TxKind.transfer ? 'Giroconto' : where) : t.note),
-      subtitle: Text('${DateFormat('EEE d MMM', 'it_IT').format(t.date)} · $where${moved ? ' · fuori periodo' : ''}'
+      subtitle: Text('${DateFormat('EEE d MMM', 'it_IT').format(t.date)} · $where${cat != null ? ' · ${cat.name}' : ''}${moved ? ' · fuori periodo' : ''}'
           '${t.planned ? (due ? ' · DA CONFERMARE' : ' · previsto') : ''}'),
       trailing: t.planned
           ? Row(

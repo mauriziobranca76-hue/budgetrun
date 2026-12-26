@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+
+import '../data/database.dart';
+
+/// Icone tra cui scegliere per una categoria: chiave salvata -> disegno.
+const categoryIconChoices = <String, IconData>{
+  'cart': Icons.shopping_cart_outlined,
+  'food': Icons.restaurant_outlined,
+  'coffee': Icons.local_cafe_outlined,
+  'fuel': Icons.local_gas_station_outlined,
+  'car': Icons.directions_car_outlined,
+  'train': Icons.train_outlined,
+  'flight': Icons.flight_outlined,
+  'home': Icons.home_outlined,
+  'power': Icons.bolt_outlined,
+  'water': Icons.water_drop_outlined,
+  'wifi': Icons.wifi,
+  'phone': Icons.smartphone_outlined,
+  'health': Icons.medical_services_outlined,
+  'pharmacy': Icons.local_pharmacy_outlined,
+  'pets': Icons.pets_outlined,
+  'school': Icons.school_outlined,
+  'sport': Icons.fitness_center_outlined,
+  'movie': Icons.movie_outlined,
+  'music': Icons.music_note_outlined,
+  'clothes': Icons.checkroom_outlined,
+  'kids': Icons.child_care_outlined,
+  'gift': Icons.card_giftcard_outlined,
+  'party': Icons.celebration_outlined,
+  'book': Icons.menu_book_outlined,
+  'tools': Icons.build_outlined,
+  'beauty': Icons.spa_outlined,
+  'savings': Icons.savings_outlined,
+  'bank': Icons.account_balance_outlined,
+  'atm': Icons.atm_outlined,
+  'card': Icons.credit_card_outlined,
+  'bill': Icons.receipt_long_outlined,
+  'subscription': Icons.subscriptions_outlined,
+  'shield': Icons.security_outlined,
+  'work': Icons.work_outline,
+  'income': Icons.payments_outlined,
+  'other': Icons.more_horiz,
+};
+
+/// Colori tra cui scegliere (valori ARGB).
+const categoryColorChoices = <int>[
+  0xFF0F766E, 0xFF16A34A, 0xFF65A30D, 0xFFCA8A04, 0xFFEA580C, 0xFFDC2626,
+  0xFFDB2777, 0xFF9333EA, 0xFF4F46E5, 0xFF2563EB, 0xFF0891B2, 0xFF64748B,
+];
+
+/// Se la categoria non ha un'icona scelta, ne propone una dal nome (parole chiave).
+String? guessIconKey(String name, String kind) {
+  // "Alloggio › Bollette": conta prima la parte più specifica (l'ultima).
+  final parts = name.split('›').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  if (parts.length > 1) {
+    for (final part in parts.reversed) {
+      final k = _guess(part.toLowerCase());
+      if (k != null) return k;
+    }
+  }
+  return _guess(name.toLowerCase()) ?? (kind == 'income' ? 'income' : null);
+}
+
+String? _guess(String n) {
+  const rules = <List<String>>[
+    ['cibo', 'spesa', 'aliment', 'supermerc', 'coop'], // -> cart
+    ['ristor', 'pranzo', 'cena', 'pizz'], // -> food
+    ['caff', 'bar'], // -> coffee
+    ['benzin', 'carbur', 'diesel'], // -> fuel
+    ['auto', 'macchin', 'assicuraz', 'bollo', 'telepass'], // -> car
+    ['mutuo', 'affitto', 'alloggio', 'casa', 'condomin'], // -> home
+    ['bolletta', 'bollett', 'luce', 'gas', 'energia'], // -> power
+    ['acqua'], // -> water
+    ['internet', 'fibra', 'wifi'], // -> wifi
+    ['telefon', 'cellular'], // -> phone
+    ['medic', 'dentist', 'salute', 'visita'], // -> health
+    ['farmac'], // -> pharmacy
+    ['gatt', 'cane', 'veterin', 'animal'], // -> pets
+    ['scuol', 'univers', 'corso', 'libri'], // -> school
+    ['palestr', 'sport'], // -> sport
+    ['cinema', 'film', 'svago', 'tempo libero'], // -> movie
+    ['abbigli', 'vestit', 'scarpe'], // -> clothes
+    ['regal'], // -> gift
+    ['vacanz', 'viagg'], // -> flight
+    ['risparm', 'investim', 'fondo', 'accanton'], // -> savings
+    ['prelievi', 'contanti'], // -> atm
+    ['carta di credito', 'pagament'], // -> card
+    ['stipendio', 'paga', 'lavoro'], // -> work
+    ['inps', 'tasse', 'imu', 'tari', 'imposte'], // -> bill
+    ['abbonament', 'sky', 'netflix'], // -> subscription
+  ];
+  const keys = [
+    'cart', 'food', 'coffee', 'fuel', 'car', 'home', 'power', 'water', 'wifi', 'phone', 'health', 'pharmacy',
+    'pets', 'school', 'sport', 'movie', 'clothes', 'gift', 'flight', 'savings', 'atm', 'card', 'work', 'bill', 'subscription',
+  ];
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i].any(n.contains)) return keys[i];
+  }
+  return null;
+}
+
+IconData? categoryIconData(Category? c) {
+  if (c == null) return null;
+  final key = c.icon ?? guessIconKey(c.name, c.kind);
+  return key == null ? null : categoryIconChoices[key];
+}
+
+Color? categoryColor(Category? c) => c?.color == null ? null : Color(c!.color!);

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 /// Avvio automatico all'accesso (solo Linux): un file in `~/.config/autostart`.
+/// L'app parte ridotta a icona nell'area di notifica (`--minimized`).
 /// Su Android non esiste e non serve.
 class Autostart {
   Autostart({String? configDir, String? executable})
@@ -33,7 +34,7 @@ class Autostart {
 Type=Application
 Name=BudgetRun
 Comment=Spese mensili e sincronizzazione con Google Drive
-Exec=$_exe
+Exec=$_exe --minimized
 Icon=budgetrun
 Terminal=false
 X-GNOME-Autostart-enabled=true

@@ -482,6 +482,24 @@ class $CategoriesTable extends Categories
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -490,6 +508,8 @@ class $CategoriesTable extends Categories
     parentId,
     updatedAt,
     deleted,
+    icon,
+    color,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -544,6 +564,18 @@ class $CategoriesTable extends Categories
         deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
       );
     }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
     return context;
   }
 
@@ -577,6 +609,14 @@ class $CategoriesTable extends Categories
         DriftSqlType.bool,
         data['${effectivePrefix}deleted'],
       )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      ),
     );
   }
 
@@ -595,6 +635,10 @@ class Category extends DataClass implements Insertable<Category> {
   final String? parentId;
   final int updatedAt;
   final bool deleted;
+
+  /// Icona scelta (chiave di `categoryIconChoices`) e colore ARGB; null = automatici.
+  final String? icon;
+  final int? color;
   const Category({
     required this.id,
     required this.name,
@@ -602,6 +646,8 @@ class Category extends DataClass implements Insertable<Category> {
     this.parentId,
     required this.updatedAt,
     required this.deleted,
+    this.icon,
+    this.color,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -614,6 +660,12 @@ class Category extends DataClass implements Insertable<Category> {
     }
     map['updated_at'] = Variable<int>(updatedAt);
     map['deleted'] = Variable<bool>(deleted);
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
+    if (!nullToAbsent || color != null) {
+      map['color'] = Variable<int>(color);
+    }
     return map;
   }
 
@@ -627,6 +679,10 @@ class Category extends DataClass implements Insertable<Category> {
           : Value(parentId),
       updatedAt: Value(updatedAt),
       deleted: Value(deleted),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
+      color: color == null && nullToAbsent
+          ? const Value.absent()
+          : Value(color),
     );
   }
 
@@ -642,6 +698,8 @@ class Category extends DataClass implements Insertable<Category> {
       parentId: serializer.fromJson<String?>(json['parentId']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deleted: serializer.fromJson<bool>(json['deleted']),
+      icon: serializer.fromJson<String?>(json['icon']),
+      color: serializer.fromJson<int?>(json['color']),
     );
   }
   @override
@@ -654,6 +712,8 @@ class Category extends DataClass implements Insertable<Category> {
       'parentId': serializer.toJson<String?>(parentId),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deleted': serializer.toJson<bool>(deleted),
+      'icon': serializer.toJson<String?>(icon),
+      'color': serializer.toJson<int?>(color),
     };
   }
 
@@ -664,6 +724,8 @@ class Category extends DataClass implements Insertable<Category> {
     Value<String?> parentId = const Value.absent(),
     int? updatedAt,
     bool? deleted,
+    Value<String?> icon = const Value.absent(),
+    Value<int?> color = const Value.absent(),
   }) => Category(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -671,6 +733,8 @@ class Category extends DataClass implements Insertable<Category> {
     parentId: parentId.present ? parentId.value : this.parentId,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
+    icon: icon.present ? icon.value : this.icon,
+    color: color.present ? color.value : this.color,
   );
   Category copyWithCompanion(CategoriesCompanion data) {
     return Category(
@@ -680,6 +744,8 @@ class Category extends DataClass implements Insertable<Category> {
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
     );
   }
 
@@ -691,13 +757,16 @@ class Category extends DataClass implements Insertable<Category> {
           ..write('kind: $kind, ')
           ..write('parentId: $parentId, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deleted: $deleted')
+          ..write('deleted: $deleted, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, parentId, updatedAt, deleted);
+  int get hashCode =>
+      Object.hash(id, name, kind, parentId, updatedAt, deleted, icon, color);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -707,7 +776,9 @@ class Category extends DataClass implements Insertable<Category> {
           other.kind == this.kind &&
           other.parentId == this.parentId &&
           other.updatedAt == this.updatedAt &&
-          other.deleted == this.deleted);
+          other.deleted == this.deleted &&
+          other.icon == this.icon &&
+          other.color == this.color);
 }
 
 class CategoriesCompanion extends UpdateCompanion<Category> {
@@ -717,6 +788,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<String?> parentId;
   final Value<int> updatedAt;
   final Value<bool> deleted;
+  final Value<String?> icon;
+  final Value<int?> color;
   final Value<int> rowid;
   const CategoriesCompanion({
     this.id = const Value.absent(),
@@ -725,6 +798,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.parentId = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deleted = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CategoriesCompanion.insert({
@@ -734,6 +809,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     this.parentId = const Value.absent(),
     required int updatedAt,
     this.deleted = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -746,6 +823,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Expression<String>? parentId,
     Expression<int>? updatedAt,
     Expression<bool>? deleted,
+    Expression<String>? icon,
+    Expression<int>? color,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -755,6 +834,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       if (parentId != null) 'parent_id': parentId,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deleted != null) 'deleted': deleted,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -766,6 +847,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Value<String?>? parentId,
     Value<int>? updatedAt,
     Value<bool>? deleted,
+    Value<String?>? icon,
+    Value<int?>? color,
     Value<int>? rowid,
   }) {
     return CategoriesCompanion(
@@ -775,6 +858,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       parentId: parentId ?? this.parentId,
       updatedAt: updatedAt ?? this.updatedAt,
       deleted: deleted ?? this.deleted,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -800,6 +885,12 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     if (deleted.present) {
       map['deleted'] = Variable<bool>(deleted.value);
     }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -815,6 +906,8 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
           ..write('parentId: $parentId, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3157,6 +3250,8 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> parentId,
   required int updatedAt,
   Value<bool> deleted,
+  Value<String?> icon,
+  Value<int?> color,
   Value<int> rowid,
 });
 typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
@@ -3166,6 +3261,8 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String?> parentId,
   Value<int> updatedAt,
   Value<bool> deleted,
+  Value<String?> icon,
+  Value<int?> color,
   Value<int> rowid,
 });
 
@@ -3205,6 +3302,16 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<bool> get deleted => $composableBuilder(
     column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3247,6 +3354,16 @@ class $$CategoriesTableOrderingComposer
     column: $table.deleted,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CategoriesTableAnnotationComposer
@@ -3275,6 +3392,12 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<bool> get deleted =>
       $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
 }
 
 class $$CategoriesTableTableManager
@@ -3311,6 +3434,8 @@ class $$CategoriesTableTableManager
                 Value<String?> parentId = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
@@ -3319,6 +3444,8 @@ class $$CategoriesTableTableManager
                 parentId: parentId,
                 updatedAt: updatedAt,
                 deleted: deleted,
+                icon: icon,
+                color: color,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3329,6 +3456,8 @@ class $$CategoriesTableTableManager
                 Value<String?> parentId = const Value.absent(),
                 required int updatedAt,
                 Value<bool> deleted = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
+                Value<int?> color = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
@@ -3337,6 +3466,8 @@ class $$CategoriesTableTableManager
                 parentId: parentId,
                 updatedAt: updatedAt,
                 deleted: deleted,
+                icon: icon,
+                color: color,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

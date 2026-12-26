@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
@@ -5,6 +6,7 @@ import '../data/seed.dart';
 import '../main.dart';
 import 'app_theme.dart';
 import 'autostart.dart';
+import 'category_icons.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
 import 'sync_page.dart';
@@ -153,6 +155,17 @@ class SettingsPage extends StatelessWidget {
           ),
           const Divider(),
           if (Autostart.supported) const _AutostartTile(),
+          if (Autostart.supported)
+            StreamBuilder<String?>(
+              stream: db.watchSetting('closeToTray'),
+              builder: (context, snap) => SwitchListTile(
+                secondary: const Icon(Icons.minimize),
+                title: const Text("Chiudi nell'area di notifica"),
+                subtitle: const Text('La X della finestra la nasconde: BudgetRun resta attivo vicino all\'orologio. Per uscire: tasto destro sull\'icona → Esci'),
+                value: snap.data != 'false',
+                onChanged: (v) => db.setSetting('closeToTray', v ? 'true' : 'false'),
+              ),
+            ),
           if (Autostart.supported) const Divider(),
           StreamBuilder<List<Account>>(
             stream: db.watchAccounts(),
@@ -224,7 +237,7 @@ class _AutostartTileState extends State<_AutostartTile> {
   Widget build(BuildContext context) => SwitchListTile(
         secondary: const Icon(Icons.power_settings_new),
         title: const Text('Avvia con il computer'),
-        subtitle: const Text("Apre BudgetRun da solo quando accedi, così i dati si sincronizzano subito"),
+        subtitle: const Text("Parte da solo quando accedi, ridotto a icona vicino all'orologio, e sincronizza i dati"),
         value: _on,
         onChanged: (v) async {
           await _auto.set(v);
@@ -240,25 +253,93 @@ class CategoriesPage extends StatelessWidget {
   Future<void> _edit(BuildContext context, [Category? existing]) async {
     final name = TextEditingController(text: existing?.name ?? '');
     var kind = existing?.kind ?? 'expense';
+    String? iconKey = existing?.icon; // null = automatica dal nome
+    int? colorValue = existing?.color; // null = colore standard
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setS) => AlertDialog(
           title: Text(existing == null ? 'Nuova categoria' : 'Modifica categoria'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Nome')),
-              const SizedBox(height: 12),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'expense', label: Text('Uscita')),
-                  ButtonSegment(value: 'income', label: Text('Entrata')),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Nome')),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'expense', label: Text('Uscita')),
+                      ButtonSegment(value: 'income', label: Text('Entrata')),
+                    ],
+                    selected: {kind},
+                    onSelectionChanged: (s) => setS(() => kind = s.first),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Colore'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setS(() => colorValue = null),
+                        child: CircleAvatar(
+                          radius: 15,
+                          backgroundColor: Theme.of(c).colorScheme.surfaceContainerHighest,
+                          child: colorValue == null ? const Icon(Icons.check, size: 16) : const Icon(Icons.block, size: 14),
+                        ),
+                      ),
+                      for (final v in categoryColorChoices)
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => setS(() => colorValue = v),
+                          child: CircleAvatar(
+                            radius: 15,
+                            backgroundColor: Color(v),
+                            child: colorValue == v ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Icona'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Tooltip(
+                        message: 'Automatica dal nome',
+                        child: ChoiceChip(
+                          label: const Text('Auto'),
+                          selected: iconKey == null,
+                          onSelected: (_) => setS(() => iconKey = null),
+                        ),
+                      ),
+                      for (final e in categoryIconChoices.entries)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => setS(() => iconKey = e.key),
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: iconKey == e.key ? (colorValue != null ? Color(colorValue!) : Theme.of(c).colorScheme.primary) : null,
+                              border: Border.all(color: Theme.of(c).colorScheme.outlineVariant),
+                            ),
+                            child: Icon(e.value,
+                                size: 22, color: iconKey == e.key ? Colors.white : (colorValue != null ? Color(colorValue!) : null)),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
-                selected: {kind},
-                onSelectionChanged: (s) => setS(() => kind = s.first),
               ),
-            ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
@@ -269,7 +350,13 @@ class CategoriesPage extends StatelessWidget {
     );
     if (ok != true || name.text.trim().isEmpty) return;
     await db.upsertCategory(CategoriesCompanion.insert(
-        id: existing?.id ?? newId(), name: name.text.trim(), kind: kind, updatedAt: AppDatabase.now()));
+      id: existing?.id ?? newId(),
+      name: name.text.trim(),
+      kind: kind,
+      icon: Value(iconKey),
+      color: Value(colorValue),
+      updatedAt: AppDatabase.now(),
+    ));
   }
 
   @override
@@ -282,7 +369,11 @@ class CategoriesPage extends StatelessWidget {
         builder: (context, snap) {
           final cats = snap.data ?? const <Category>[];
           Widget tile(Category c) => ListTile(
-                leading: Icon(c.kind == 'income' ? Icons.south_west : Icons.north_east),
+                leading: CircleAvatar(
+                  backgroundColor: (categoryColor(c) ?? Theme.of(context).colorScheme.primary).withValues(alpha: .14),
+                  child: Icon(categoryIconData(c) ?? (c.kind == 'income' ? Icons.south_west : Icons.north_east),
+                      color: categoryColor(c) ?? Theme.of(context).colorScheme.primary),
+                ),
                 title: Text(c.name),
                 onTap: () => _edit(context, c),
                 trailing: IconButton(

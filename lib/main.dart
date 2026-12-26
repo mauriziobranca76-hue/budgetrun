@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,11 +12,12 @@ import 'sync/drive_auth.dart';
 import 'sync/sync_service.dart';
 import 'ui/app_theme.dart';
 import 'ui/home_page.dart';
+import 'ui/tray.dart';
 
 late final AppDatabase db;
 late final SyncService sync;
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('it_IT');
   db = AppDatabase();
@@ -26,7 +28,29 @@ Future<void> main() async {
   // i ricorrenti vengono applicati da soli, senza riavviare.
   Timer.periodic(const Duration(hours: 1), (_) => generateRecurrings(db));
   runApp(const BudgetRunApp());
+  unawaited(_startTray(args));
   await sync.start();
+}
+
+/// Icona nell'area di notifica (solo Linux). Con `--minimized` l'app parte nascosta lì.
+Future<void> _startTray(List<String> args) async {
+  if (!Platform.isLinux) return;
+  final pal = paletteById(await db.watchSetting('themePalette').first);
+  final style = iconStyleOf(await db.watchSetting('iconStyle').first);
+  final ok = await Tray.instance.start(
+    palette: pal,
+    style: style,
+    onQuit: () async {
+      await db.close();
+      exit(0);
+    },
+  );
+  if (!ok) {
+    // Niente area di notifica sul desktop: la finestra deve comparire comunque.
+    if (args.contains('--minimized')) await Tray.instance.show();
+    return;
+  }
+  db.watchSetting('closeToTray').listen((v) => Tray.instance.setCloseToTray(v != 'false'));
 }
 
 String _activeIconStyle = '';
@@ -49,6 +73,7 @@ class BudgetRunApp extends StatelessWidget {
               activePalette = pal;
               _activeIconStyle = style;
               applyWindowIcon(pal, style);
+              if (Tray.instance.active) Tray.instance.setIcon(pal, style);
             }
             return _app(pal, themeModeOf(mSnap.data));
           },

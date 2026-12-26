@@ -12,7 +12,7 @@ void main() {
     await a.set(true);
     expect(a.enabled, isTrue);
     final txt = File('${tmp.path}/autostart/it.branca.budgetrun.desktop').readAsStringSync();
-    expect(txt, contains('Exec=/usr/bin/budgetrun'));
+    expect(txt, contains('Exec=/usr/bin/budgetrun --minimized'));
     expect(txt, contains('Icon=budgetrun'));
     await a.set(false);
     expect(a.enabled, isFalse);

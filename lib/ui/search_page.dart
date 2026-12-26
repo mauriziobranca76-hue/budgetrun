@@ -6,6 +6,7 @@ import '../core/period.dart';
 import '../data/database.dart';
 import '../data/search.dart';
 import '../main.dart';
+import 'category_icons.dart';
 import 'tx_form.dart';
 
 /// Ricerca dei movimenti con testo libero, filtri e importo indicativo.
@@ -240,10 +241,12 @@ class _SearchPageState extends State<SearchPage> {
                               final color = isTr ? scheme.primary : (isIn ? Colors.green.shade700 : scheme.error);
                               final where = isTr ? '${accNames[t.accountId] ?? '?'} → ${accNames[t.toAccountId] ?? '?'}' : (accNames[t.accountId] ?? '?');
                               final cat = catNames[t.categoryId];
+                              final catObj = cats.where((c) => c.id == t.categoryId).firstOrNull;
+                              final icoColor = (isTr ? null : categoryColor(catObj)) ?? color;
                               return Card(
                                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                                 child: ListTile(
-                                  leading: Icon(t.planned ? Icons.schedule : (isTr ? Icons.swap_horiz : (isIn ? Icons.south_west : Icons.north_east)), color: color),
+                                  leading: Icon(t.planned ? Icons.schedule : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? Icons.swap_horiz : (isIn ? Icons.south_west : Icons.north_east))), color: icoColor),
                                   title: Text(t.note.isEmpty ? (cat ?? where) : t.note),
                                   subtitle: Text('${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}'),
                                   trailing: Text('${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',
