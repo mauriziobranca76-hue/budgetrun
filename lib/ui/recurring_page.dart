@@ -88,8 +88,9 @@ class RecurringPage extends StatelessWidget {
     );
     final cents = parseCents(amount.text);
     if (ok != true || cents == null || cents <= 0) return;
+    final recId = r?.id ?? newId();
     await db.upsertRecurring(RecurringsCompanion(
-      id: Value(r?.id ?? newId()),
+      id: Value(recId),
       kind: Value(kind),
       accountId: Value(accountId),
       categoryId: Value(categoryId),
@@ -101,6 +102,8 @@ class RecurringPage extends StatelessWidget {
       updatedAt: Value(AppDatabase.now()),
       deleted: const Value(false),
     ));
+    // I movimenti futuri già creati prendono subito categoria, importo, conto e data nuovi.
+    await refreshRecurringInstances(db, recId);
     await generateRecurrings(db);
   }
 

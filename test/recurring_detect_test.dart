@@ -98,4 +98,25 @@ void main() {
   test('giorno 31 in un mese corto cade sull\'ultimo giorno', () {
     expect(recurringDate(Period.parse('2027-03'), 31, 26), DateTime(2027, 2, 28));
   });
+
+  test('modificando un ricorrente, i movimenti futuri previsti prendono la nuova categoria', () async {
+    await seedIfEmpty(db);
+    final acc = (await db.watchAccounts().first).first.id;
+    final cats = await db.watchCategories().first;
+    final vecchia = cats.first.id, nuova = cats.last.id;
+    await db.upsertRecurring(RecurringsCompanion.insert(
+        id: 'rv', kind: 'expense', accountId: acc, amountCents: 500, dayOfMonth: 12, fromPeriod: '2027-01', categoryId: Value(vecchia), updatedAt: 1));
+    await generateRecurrings(db, now: DateTime(2027, 1, 3), monthsAhead: 2);
+    await db.confirmTransaction('rec:rv:2027-01'); // già avvenuto: fa parte del passato
+    await (db.update(db.recurrings)..where((r) => r.id.equals('rv'))).write(
+        RecurringsCompanion(categoryId: Value(nuova), amountCents: const Value(700), updatedAt: Value(AppDatabase.now())));
+    await refreshRecurringInstances(db, 'rv');
+    final rows = (await db.watchTransactions().first).where((t) => t.id.startsWith('rec:rv:')).toList();
+    expect(rows, isNotEmpty);
+    final passato = rows.firstWhere((t) => t.id == 'rec:rv:2027-01');
+    expect(passato.categoryId, vecchia); // il confermato non cambia
+    expect(passato.amountCents, 500);
+    final futuri = rows.where((t) => t.id != 'rec:rv:2027-01');
+    expect(futuri.every((t) => t.categoryId == nuova && t.amountCents == 700), isTrue);
+  });
 }

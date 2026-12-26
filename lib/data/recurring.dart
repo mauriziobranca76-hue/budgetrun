@@ -14,6 +14,43 @@ DateTime recurringDate(Period p, int day, int startDay) {
 /// Le spese che cadono di domenica slittano al lunedì.
 DateTime skipSunday(DateTime d) => d.weekday == DateTime.sunday ? DateTime(d.year, d.month, d.day + 1) : d;
 
+/// Allinea al ricorrente [recId] i suoi movimenti futuri ancora previsti (categoria, conto, importo, nota, data).
+/// Si usa quando il ricorrente viene modificato: quelli già confermati restano come sono.
+Future<void> refreshRecurringInstances(AppDatabase db, String recId) async {
+  final r = await (db.select(db.recurrings)..where((x) => x.id.equals(recId) & x.deleted.equals(false))).getSingleOrNull();
+  if (r == null) return;
+  final startDay = await db.watchStartDay().first;
+  final rows = await (db.select(db.transactions)
+        ..where((t) => t.planned.equals(true) & t.deleted.equals(false) & t.id.like('rec:$recId:%')))
+      .get();
+  for (final t in rows) {
+    final p = Period.parse(t.id.substring(t.id.lastIndexOf(':') + 1));
+    var date = recurringDate(p, r.dayOfMonth, startDay);
+    if (r.kind == 'expense') date = skipSunday(date);
+    await (db.update(db.transactions)..where((x) => x.id.equals(t.id))).write(TransactionsCompanion(
+      kind: Value(r.kind),
+      accountId: Value(r.accountId),
+      toAccountId: Value(r.toAccountId),
+      categoryId: Value(r.categoryId),
+      amountCents: Value(r.amountCents),
+      note: Value(r.note),
+      date: Value(date),
+      period: Value(Period.forDate(date, startDay: startDay).key),
+      updatedAt: Value(AppDatabase.now()),
+    ));
+  }
+}
+
+/// Una tantum: allinea tutti i ricorrenti ai loro movimenti futuri (rimedia a modifiche fatte prima di questa regola).
+Future<void> refreshAllRecurringInstances(AppDatabase db) async {
+  if ((await db.watchSetting('recRefresh').first) == 'done') return;
+  final recs = await (db.select(db.recurrings)..where((r) => r.deleted.equals(false))).get();
+  for (final r in recs) {
+    await refreshRecurringInstances(db, r.id);
+  }
+  await db.setSetting('recRefresh', 'done');
+}
+
 /// Crea i movimenti ricorrenti mancanti, dal periodo iniziale fino a [monthsAhead] mesi dopo quello corrente.
 ///
 /// L'id è deterministico (`rec:<id>:<periodo>`): se due dispositivi generano lo
