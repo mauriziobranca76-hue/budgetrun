@@ -151,7 +151,7 @@ class _SearchPageState extends State<SearchPage> {
                                   decoration: const InputDecoration(labelText: 'Categoria', isDense: true),
                                   items: [
                                     const DropdownMenuItem<String?>(value: null, child: Text('Tutte')),
-                                    for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: Text(c.name, overflow: TextOverflow.ellipsis)),
+                                    for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: categoryLabel(context, c)),
                                   ],
                                   onChanged: (v) => setState(() => _categoryId = v),
                                 ),
@@ -247,7 +247,7 @@ class _SearchPageState extends State<SearchPage> {
                               return Card(
                                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                                 child: ListTile(
-                                  leading: Icon(t.planned ? ic(Icons.schedule) : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: icoColor),
+                                  leading: (!t.planned && !isTr && emojiOf(catObj) != null) ? categoryGlyph(catObj, color: icoColor) : Icon(t.planned ? ic(Icons.schedule) : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: icoColor),
                                   title: Text(t.note.isEmpty ? (cat ?? where) : t.note),
                                   subtitle: Text('${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}'),
                                   trailing: Text('${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',

@@ -822,10 +822,12 @@ class _HomePageState extends State<HomePage> {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: (catColor ?? color).withValues(alpha: .12),
-        child: Icon(
-          t.planned ? ic(Icons.schedule) : (catIcon ?? icon),
-          color: t.planned ? scheme.outline : (catColor ?? color),
-        ),
+        child: (!t.planned && emojiOf(cat) != null && k != TxKind.transfer)
+            ? categoryGlyph(cat, color: color)
+            : Icon(
+                t.planned ? ic(Icons.schedule) : (catIcon ?? icon),
+                color: t.planned ? scheme.outline : (catColor ?? color),
+              ),
       ),
       title: Text(
         t.note.isEmpty ? (k == TxKind.transfer ? 'Giroconto' : where) : t.note,

@@ -100,11 +100,44 @@ String? _guess(String n) {
   return null;
 }
 
+/// Ogni categoria ha sempre un'icona: quella scelta, o dedotta dal nome, o una generica.
 IconData? categoryIconData(Category? c) {
   if (c == null) return null;
   final key = c.icon ?? guessIconKey(c.name, c.kind);
-  final base = key == null ? null : categoryIconChoices[key];
-  return base == null ? null : ic(base);
+  final base = (key == null ? null : categoryIconChoices[key]) ?? (c.kind == 'income' ? Icons.payments_outlined : Icons.sell_outlined);
+  return ic(base);
+}
+
+/// Le emoji si salvano come "e:🛒" nello stesso campo dell'icona.
+String? emojiOf(Category? c) => (c?.icon != null && c!.icon!.startsWith('e:')) ? c.icon!.substring(2) : null;
+
+/// Emoji proposte per le categorie (si può anche scrivere o incollare qualsiasi altra).
+const categoryEmojiChoices = [
+  '🛒', '🍕', '🍔', '🍝', '🥗', '🍎', '🥖', '🍷', '☕', '🍺', '🍰', '🛍️',
+  '⛽', '🚗', '🚌', '🚆', '✈️', '🚲', '🛵', '🅿️', '🔧', '🛞', '🏠', '🛋️',
+  '💡', '🔥', '💧', '📶', '📱', '💻', '📺', '🎮', '🎬', '🎵', '📚', '🎓',
+  '🏥', '💊', '🦷', '👓', '💇', '💅', '🏋️', '⚽', '🏖️', '🏨', '🎁', '🎉',
+  '👶', '🐶', '🐱', '🌳', '👕', '👟', '💍', '🧾', '🏦', '💳', '💶', '💰',
+  '🪙', '📈', '🐷', '🛡️', '📄', '🏛️', '🧹', '🔑', '💼', '🧑‍💼', '🎯', '❤️',
+];
+
+/// Disegno della categoria: emoji a colori se scelta, altrimenti l'icona.
+Widget categoryGlyph(Category? c, {required Color color, double size = 24}) {
+  final e = emojiOf(c);
+  if (e != null) {
+    return Text(e, style: TextStyle(fontSize: size * .9, height: 1, fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji']));
+  }
+  return Icon(categoryIconData(c), color: color, size: size);
+}
+
+/// Icona colorata + nome, per elenchi a discesa e righe.
+Widget categoryLabel(BuildContext context, Category c, {TextStyle? style}) {
+  final color = categoryColor(c) ?? Theme.of(context).colorScheme.primary;
+  return Row(mainAxisSize: MainAxisSize.min, children: [
+    categoryGlyph(c, size: 20, color: color),
+    const SizedBox(width: 10),
+    Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis, style: style)),
+  ]);
 }
 
 Color? categoryColor(Category? c) => c?.color == null ? null : Color(c!.color!);

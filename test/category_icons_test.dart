@@ -5,6 +5,7 @@ import 'package:budgetrun/data/database.dart';
 import 'package:budgetrun/ui/category_icons.dart';
 
 void main() {
+  emojiTests();
   test('icona automatica dal nome della categoria', () {
     expect(guessIconKey('Pagamenti › Benzina', 'expense'), 'fuel');
     expect(guessIconKey('Alloggio › Bollette', 'expense'), 'power');
@@ -26,5 +27,15 @@ void main() {
     c = (await db.watchCategories().first).firstWhere((x) => x.id == 'c1');
     expect(c.icon, isNull);
     expect(c.color, isNull);
+  });
+}
+
+void emojiTests() {
+  test('emoji come icona della categoria', () {
+    const c = Category(id: 'x', name: 'Spesa', kind: 'expense', icon: 'e:🛒', color: null, updatedAt: 1, deleted: false);
+    expect(emojiOf(c), '🛒');
+    const d = Category(id: 'y', name: 'Auto', kind: 'expense', icon: 'car', color: null, updatedAt: 1, deleted: false);
+    expect(emojiOf(d), isNull);
+    expect(categoryIconData(c), isNotNull);
   });
 }

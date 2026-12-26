@@ -353,7 +353,43 @@ class CategoriesPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text('Icona'),
+                  const Text('Emoji colorate'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final e in categoryEmojiChoices)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => setS(() => iconKey = 'e:$e'),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              color: iconKey == 'e:$e' ? Theme.of(c).colorScheme.primaryContainer : null,
+                              border: Border.all(
+                                  color: iconKey == 'e:$e' ? Theme.of(c).colorScheme.primary : Theme.of(c).colorScheme.outlineVariant),
+                            ),
+                            child: Text(e,
+                                style: const TextStyle(fontSize: 22, height: 1, fontFamilyFallback: ['Noto Color Emoji', 'Apple Color Emoji'])),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    decoration: const InputDecoration(
+                        labelText: 'Un\'altra emoji', hintText: 'Scrivi o incolla un\'emoji', isDense: true),
+                    onChanged: (v) {
+                      final t = v.trim();
+                      if (t.isNotEmpty) setS(() => iconKey = 'e:$t');
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Icone'),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -378,7 +414,7 @@ class CategoriesPage extends StatelessWidget {
                               color: iconKey == e.key ? (colorValue != null ? Color(colorValue!) : Theme.of(c).colorScheme.primary) : null,
                               border: Border.all(color: Theme.of(c).colorScheme.outlineVariant),
                             ),
-                            child: Icon(e.value,
+                            child: Icon(ic(e.value),
                                 size: 22, color: iconKey == e.key ? Colors.white : (colorValue != null ? Color(colorValue!) : null)),
                           ),
                         ),
@@ -418,8 +454,7 @@ class CategoriesPage extends StatelessWidget {
           Widget tile(Category c) => ListTile(
                 leading: CircleAvatar(
                   backgroundColor: (categoryColor(c) ?? Theme.of(context).colorScheme.primary).withValues(alpha: .14),
-                  child: Icon(categoryIconData(c) ?? (c.kind == 'income' ? ic(Icons.south_west) : ic(Icons.north_east)),
-                      color: categoryColor(c) ?? Theme.of(context).colorScheme.primary),
+                  child: categoryGlyph(c, color: categoryColor(c) ?? Theme.of(context).colorScheme.primary),
                 ),
                 title: Text(c.name),
                 onTap: () => _edit(context, c),

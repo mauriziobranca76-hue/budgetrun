@@ -9,6 +9,7 @@ import '../data/recurring_detect.dart';
 import '../data/seed.dart';
 import '../main.dart';
 import 'app_icons.dart';
+import 'category_icons.dart';
 
 /// Movimenti ricorrenti mensili (affitto, abbonamenti, stipendio…).
 class RecurringPage extends StatelessWidget {
@@ -63,7 +64,7 @@ class RecurringPage extends StatelessWidget {
                     decoration: const InputDecoration(labelText: 'Categoria'),
                     items: [
                       const DropdownMenuItem<String?>(value: null, child: Text('Nessuna')),
-                      for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+                      for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: categoryLabel(context, c)),
                     ],
                     onChanged: (v) => setS(() => categoryId = v),
                   ),

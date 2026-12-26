@@ -6,6 +6,7 @@ import '../core/period.dart';
 import '../data/database.dart';
 import '../main.dart';
 import 'app_icons.dart';
+import 'category_icons.dart';
 
 /// Budget mensile per categoria e report delle spese del periodo.
 class BudgetPage extends StatefulWidget {
@@ -112,7 +113,12 @@ class _BudgetPageState extends State<BudgetPage> {
                   const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text('Entrate per categoria')),
                   for (final c in incCats)
                     if (sum('income', c.id) > 0)
-                      ListTile(title: Text(c.name), trailing: Text(formatCents(sum('income', c.id)))),
+                      ListTile(
+                        leading: CircleAvatar(
+                            backgroundColor: (categoryColor(c) ?? scheme.primary).withValues(alpha: .14),
+                            child: categoryGlyph(c, color: categoryColor(c) ?? scheme.primary)),
+                        title: Text(c.name),
+                        trailing: Text(formatCents(sum('income', c.id)))),
                   if (sum('income', null) > 0)
                     ListTile(title: const Text('Senza categoria'), trailing: Text(formatCents(sum('income', null)))),
                 ],
@@ -127,7 +133,9 @@ class _BudgetPageState extends State<BudgetPage> {
   Widget _row(Category c, int spent, Budget? b, ColorScheme scheme) {
     final budget = b?.amountCents ?? 0;
     final over = budget > 0 && spent > budget;
+    final cc = categoryColor(c) ?? scheme.primary;
     return ListTile(
+      leading: CircleAvatar(backgroundColor: cc.withValues(alpha: .14), child: categoryGlyph(c, color: cc)),
       title: Text(c.name),
       subtitle: budget > 0
           ? Padding(

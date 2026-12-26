@@ -9,6 +9,7 @@ import '../data/database.dart';
 import '../data/seed.dart';
 import '../main.dart';
 import 'app_icons.dart';
+import 'category_icons.dart';
 
 class TxForm extends StatefulWidget {
   const TxForm({super.key, required this.startDay, required this.defaultPeriod, this.existing, this.initialDate});
@@ -218,7 +219,7 @@ class _TxFormState extends State<TxForm> {
               decoration: const InputDecoration(labelText: 'Categoria', border: OutlineInputBorder()),
               items: [
                 const DropdownMenuItem<String?>(value: null, child: Text('Nessuna')),
-                for (final c in cats) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+                for (final c in cats) DropdownMenuItem<String?>(value: c.id, child: categoryLabel(context, c)),
               ],
               onChanged: (v) => setState(() => _categoryId = v),
             ),
