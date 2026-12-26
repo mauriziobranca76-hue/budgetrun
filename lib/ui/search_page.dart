@@ -8,6 +8,7 @@ import '../data/search.dart';
 import '../main.dart';
 import 'category_icons.dart';
 import 'tx_form.dart';
+import 'app_icons.dart';
 
 /// Ricerca dei movimenti con testo libero, filtri e importo indicativo.
 class SearchPage extends StatefulWidget {
@@ -93,10 +94,10 @@ class _SearchPageState extends State<SearchPage> {
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         hintText: 'Cerca in note, categorie e conti',
-                        prefixIcon: const Icon(Icons.search),
+                        prefixIcon: Icon(ic(Icons.search)),
                         suffixIcon: IconButton(
                           tooltip: _filtersOpen ? 'Nascondi filtri' : 'Mostra filtri',
-                          icon: Icon(_filtersOpen ? Icons.filter_list_off : Icons.filter_list),
+                          icon: Icon(_filtersOpen ? ic(Icons.filter_list_off) : ic(Icons.filter_list)),
                           onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
                         ),
                       ),
@@ -188,7 +189,7 @@ class _SearchPageState extends State<SearchPage> {
                             children: [
                               Expanded(
                                 child: OutlinedButton.icon(
-                                  icon: const Icon(Icons.date_range, size: 18),
+                                  icon: Icon(ic(Icons.date_range), size: 18),
                                   label: Text(_range == null ? 'Qualsiasi data' : '${df.format(_range!.start)} – ${df.format(_range!.end)}'),
                                   onPressed: () async {
                                     final r = await showDateRangePicker(
@@ -202,7 +203,7 @@ class _SearchPageState extends State<SearchPage> {
                                 ),
                               ),
                               if (_range != null)
-                                IconButton(tooltip: 'Togli date', icon: const Icon(Icons.close), onPressed: () => setState(() => _range = null)),
+                                IconButton(tooltip: 'Togli date', icon: Icon(ic(Icons.close)), onPressed: () => setState(() => _range = null)),
                             ],
                           ),
                           SwitchListTile(
@@ -246,7 +247,7 @@ class _SearchPageState extends State<SearchPage> {
                               return Card(
                                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                                 child: ListTile(
-                                  leading: Icon(t.planned ? Icons.schedule : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? Icons.swap_horiz : (isIn ? Icons.south_west : Icons.north_east))), color: icoColor),
+                                  leading: Icon(t.planned ? ic(Icons.schedule) : ((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: icoColor),
                                   title: Text(t.note.isEmpty ? (cat ?? where) : t.note),
                                   subtitle: Text('${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}'),
                                   trailing: Text('${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',

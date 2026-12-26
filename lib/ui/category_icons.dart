@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/database.dart';
+import 'app_icons.dart';
 
 /// Icone tra cui scegliere per una categoria: chiave salvata -> disegno.
 const categoryIconChoices = <String, IconData>{
@@ -102,7 +103,8 @@ String? _guess(String n) {
 IconData? categoryIconData(Category? c) {
   if (c == null) return null;
   final key = c.icon ?? guessIconKey(c.name, c.kind);
-  return key == null ? null : categoryIconChoices[key];
+  final base = key == null ? null : categoryIconChoices[key];
+  return base == null ? null : ic(base);
 }
 
 Color? categoryColor(Category? c) => c?.color == null ? null : Color(c!.color!);

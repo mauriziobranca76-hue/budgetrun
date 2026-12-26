@@ -14,6 +14,8 @@ import 'search_page.dart';
 import 'settings_page.dart';
 import 'sync_page.dart';
 import 'tx_form.dart';
+import 'app_icons.dart';
+import '../update/update_state.dart';
 
 TxKind kindOf(String s) => TxKind.values.firstWhere((k) => k.name == s);
 
@@ -37,7 +39,8 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     // All'apertura mostra il conto predefinito scelto nelle impostazioni.
     db.defaultAccount().then((id) {
-      if (id != null && mounted && _selected.isEmpty) setState(() => _selected.add(id));
+      if (id != null && mounted && _selected.isEmpty)
+        setState(() => _selected.add(id));
     });
   }
 
@@ -49,7 +52,8 @@ class _HomePageState extends State<HomePage> {
       builder: (context, daySnap) {
         final startDay = daySnap.data!;
         _startDayCache = startDay;
-        final period = _period ?? Period.forDate(DateTime.now(), startDay: startDay);
+        final period =
+            _period ?? Period.forDate(DateTime.now(), startDay: startDay);
         return StreamBuilder<List<Account>>(
           stream: db.watchAccounts(),
           builder: (context, accSnap) {
@@ -57,7 +61,9 @@ class _HomePageState extends State<HomePage> {
             return StreamBuilder<List<Category>>(
               stream: db.watchCategories(),
               builder: (context, catSnap) {
-                _cats = {for (final c in catSnap.data ?? const <Category>[]) c.id: c};
+                _cats = {
+                  for (final c in catSnap.data ?? const <Category>[]) c.id: c,
+                };
                 return StreamBuilder<List<Transaction>>(
                   stream: db.watchTransactions(),
                   builder: (context, txSnap) {
@@ -73,24 +79,35 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _scaffold(BuildContext context, int startDay, Period period, List<Account> accounts, List<Transaction> all) {
-    final scope = _selected.where((id) => accounts.any((a) => a.id == id)).toSet();
+  Widget _scaffold(
+    BuildContext context,
+    int startDay,
+    Period period,
+    List<Account> accounts,
+    List<Transaction> all,
+  ) {
+    final scope = _selected
+        .where((id) => accounts.any((a) => a.id == id))
+        .toSet();
     final lite = all
-        .map((t) => TxLite(
-              kind: kindOf(t.kind),
-              accountId: t.accountId,
-              toAccountId: t.toAccountId,
-              amountCents: t.amountCents,
-              period: t.period,
-              date: t.date,
-              planned: t.planned,
-            ))
+        .map(
+          (t) => TxLite(
+            kind: kindOf(t.kind),
+            accountId: t.accountId,
+            toAccountId: t.toAccountId,
+            amountCents: t.amountCents,
+            period: t.period,
+            date: t.date,
+            planned: t.planned,
+          ),
+        )
         .toList();
     final summary = summarize(lite, period: period.key, selected: scope);
     final visible = all.where((t) {
       if (t.period != period.key) return false;
       if (scope.isEmpty) return true;
-      return scope.contains(t.accountId) || (t.toAccountId != null && scope.contains(t.toAccountId));
+      return scope.contains(t.accountId) ||
+          (t.toAccountId != null && scope.contains(t.toAccountId));
     }).toList();
     final names = {for (final a in accounts) a.id: a.name};
 
@@ -103,127 +120,190 @@ class _HomePageState extends State<HomePage> {
             builder: (context, _) => IconButton(
               tooltip: sync.signedIn ? 'Sincronizza ora' : 'Sincronizzazione',
               icon: sync.syncing
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : Icon(
-                      !sync.signedIn ? Icons.cloud_off_outlined : (sync.error != null ? Icons.cloud_sync_outlined : Icons.cloud_done_outlined),
-                      color: sync.error != null ? Theme.of(context).colorScheme.error : null,
+                      !sync.signedIn
+                          ? ic(Icons.cloud_off_outlined)
+                          : (sync.error != null
+                                ? ic(Icons.cloud_sync_outlined)
+                                : ic(Icons.cloud_done_outlined)),
+                      color: sync.error != null
+                          ? Theme.of(context).colorScheme.error
+                          : null,
                     ),
               onPressed: () {
                 if (sync.signedIn) {
                   sync.syncNow();
                 } else {
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => const SyncPage()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SyncPage()),
+                  );
                 }
               },
             ),
           ),
           IconButton(
             tooltip: 'Cerca movimenti',
-            icon: const Icon(Icons.search),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchPage())),
+            icon: Icon(ic(Icons.search)),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchPage()),
+            ),
           ),
           IconButton(
             tooltip: _calendar ? 'Vista elenco' : 'Vista calendario',
-            icon: Icon(_calendar ? Icons.view_list : Icons.calendar_month),
+            icon: Icon(
+              _calendar ? ic(Icons.view_list) : ic(Icons.calendar_month),
+            ),
             onPressed: () => setState(() => _calendar = !_calendar),
           ),
           IconButton(
             tooltip: 'Budget e report',
-            icon: const Icon(Icons.pie_chart_outline),
+            icon: Icon(ic(Icons.pie_chart_outline)),
             onPressed: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => BudgetPage(period: period, startDay: startDay))),
+              context,
+              MaterialPageRoute(
+                builder: (_) => BudgetPage(period: period, startDay: startDay),
+              ),
+            ),
           ),
           IconButton(
             tooltip: 'Conti',
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountsPage())),
+            icon: Icon(ic(Icons.account_balance_wallet_outlined)),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountsPage()),
+            ),
           ),
           IconButton(
             tooltip: 'Impostazioni',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage())),
+            icon: Icon(ic(Icons.settings_outlined)),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsPage()),
+            ),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
+        icon: Icon(ic(Icons.add)),
         label: const Text('Movimento'),
         onPressed: accounts.isEmpty
             ? null
             : () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => TxForm(startDay: startDay, defaultPeriod: period)),
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      TxForm(startDay: startDay, defaultPeriod: period),
                 ),
+              ),
       ),
       // Periodo, conti e saldo restano fermi: scorrono solo i movimenti.
       // Su schermo largo stanno in un pannello a sinistra e i movimenti a destra.
-      body: LayoutBuilder(
-        builder: (context, box) {
-          final listChildren = <Widget>[
-            if (_calendar)
-              ..._calendarSection(context, period, startDay, visible, names)
-            else ...[
-              if (visible.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Center(child: Text('Nessun movimento in questo periodo')),
-                ),
-              for (final t in visible) _txTile(context, t, names, startDay, period),
-            ],
-          ];
-          if (box.maxWidth >= 900) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 400,
-                  child: SingleChildScrollView(
-                    child: Column(children: [
-                      _periodBar(period, startDay),
-                      _accountChips(accounts, scope, lite),
-                      _summaryCard(summary, accounts, scope, lite),
-                      _confirmDueBar(visible),
-                    ]),
-                  ),
-                ),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
-                      child: ListView(padding: const EdgeInsets.only(bottom: 96, top: 4), children: listChildren),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          }
-          // Telefono: periodo e conti restano fermi; la scheda del saldo si comprime scorrendo.
-          return Column(
-            children: [
-              _periodBar(period, startDay),
-              _accountChips(accounts, scope, lite),
-              Expanded(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _SummaryHeader(
-                        maxH: _summaryExtent(summary) + 12,
-                        builder: (t) => _summaryCard(summary, accounts, scope, lite, t: t),
+      body: Column(
+        children: [
+          const UpdateBanner(),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final listChildren = <Widget>[
+                  if (_calendar)
+                    ..._calendarSection(
+                      context,
+                      period,
+                      startDay,
+                      visible,
+                      names,
+                    )
+                  else ...[
+                    if (visible.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(
+                          child: Text('Nessun movimento in questo periodo'),
+                        ),
+                      ),
+                    for (final t in visible)
+                      _txTile(context, t, names, startDay, period),
+                  ],
+                ];
+                if (box.maxWidth >= 900) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 400,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              _periodBar(period, startDay),
+                              _accountChips(accounts, scope, lite),
+                              _summaryCard(summary, accounts, scope, lite),
+                              _confirmDueBar(visible),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 820),
+                            child: ListView(
+                              padding: const EdgeInsets.only(
+                                bottom: 96,
+                                top: 4,
+                              ),
+                              children: listChildren,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                // Telefono: periodo e conti restano fermi; la scheda del saldo si comprime scorrendo.
+                return Column(
+                  children: [
+                    _periodBar(period, startDay),
+                    _accountChips(accounts, scope, lite),
+                    Expanded(
+                      child: CustomScrollView(
+                        slivers: [
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: _SummaryHeader(
+                              maxH: _summaryExtent(summary) + 12,
+                              builder: (t) => _summaryCard(
+                                summary,
+                                accounts,
+                                scope,
+                                lite,
+                                t: t,
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(child: _confirmDueBar(visible)),
+                          SliverPadding(
+                            padding: const EdgeInsets.only(bottom: 96, top: 4),
+                            sliver: SliverList(
+                              delegate: SliverChildListDelegate(listChildren),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    SliverToBoxAdapter(child: _confirmDueBar(visible)),
-                    SliverPadding(
-                      padding: const EdgeInsets.only(bottom: 96, top: 4),
-                      sliver: SliverList(delegate: SliverChildListDelegate(listChildren)),
-                    ),
                   ],
-                ),
-              ),
-            ],
-          );
-        },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -232,16 +312,24 @@ class _HomePageState extends State<HomePage> {
   Widget _confirmDueBar(List<Transaction> visible) {
     final n = DateTime.now();
     final end = DateTime(n.year, n.month, n.day, 23, 59, 59);
-    final due = visible.where((t) => t.planned && !t.date.isAfter(end)).toList();
+    final due = visible
+        .where((t) => t.planned && !t.date.isAfter(end))
+        .toList();
     if (due.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Card(
         color: Theme.of(context).colorScheme.tertiaryContainer,
         child: ListTile(
-          leading: const Icon(Icons.event_available),
-          title: Text(due.length == 1 ? '1 movimento da confermare' : '${due.length} movimenti da confermare'),
-          subtitle: const Text('La loro data è arrivata. Conferma, poi correggi il saldo se serve.'),
+          leading: Icon(ic(Icons.event_available)),
+          title: Text(
+            due.length == 1
+                ? '1 movimento da confermare'
+                : '${due.length} movimenti da confermare',
+          ),
+          subtitle: const Text(
+            'La loro data è arrivata. Conferma, poi correggi il saldo se serve.',
+          ),
           trailing: FilledButton(
             onPressed: () async {
               for (final t in due) {
@@ -250,17 +338,19 @@ class _HomePageState extends State<HomePage> {
               if (!mounted) return;
               ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(
-                  content: Text('${due.length} confermati'),
-                  action: SnackBarAction(
-                    label: 'Annulla',
-                    onPressed: () async {
-                      for (final t in due) {
-                        await db.unconfirmTransaction(t.id);
-                      }
-                    },
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text('${due.length} confermati'),
+                    action: SnackBarAction(
+                      label: 'Annulla',
+                      onPressed: () async {
+                        for (final t in due) {
+                          await db.unconfirmTransaction(t.id);
+                        }
+                      },
+                    ),
                   ),
-                ));
+                );
             },
             child: const Text('Conferma tutti'),
           ),
@@ -271,12 +361,16 @@ class _HomePageState extends State<HomePage> {
 
   Widget _periodBar(Period period, int startDay) {
     final df = DateFormat('d MMM', 'it_IT');
-    final from = period.start(startDay: startDay), to = period.end(startDay: startDay);
+    final from = period.start(startDay: startDay),
+        to = period.end(startDay: startDay);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: Row(
         children: [
-          IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _period = period.previous)),
+          IconButton(
+            icon: Icon(ic(Icons.chevron_left)),
+            onPressed: () => setState(() => _period = period.previous),
+          ),
           Expanded(
             child: InkWell(
               onTap: () => _pickPeriod(period),
@@ -286,16 +380,25 @@ class _HomePageState extends State<HomePage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('${monthNames[period.month - 1]} ${period.year}', style: Theme.of(context).textTheme.titleLarge),
-                      const Icon(Icons.arrow_drop_down),
+                      Text(
+                        '${monthNames[period.month - 1]} ${period.year}',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Icon(ic(Icons.arrow_drop_down)),
                     ],
                   ),
-                  Text('${df.format(from)} – ${df.format(to)}', style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    '${df.format(from)} – ${df.format(to)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
           ),
-          IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => _period = period.next)),
+          IconButton(
+            icon: Icon(ic(Icons.chevron_right)),
+            onPressed: () => setState(() => _period = period.next),
+          ),
         ],
       ),
     );
@@ -311,9 +414,15 @@ class _HomePageState extends State<HomePage> {
           title: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => setS(() => year--)),
+              IconButton(
+                icon: Icon(ic(Icons.chevron_left)),
+                onPressed: () => setS(() => year--),
+              ),
               Text('$year'),
-              IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setS(() => year++)),
+              IconButton(
+                icon: Icon(ic(Icons.chevron_right)),
+                onPressed: () => setS(() => year++),
+              ),
             ],
           ),
           content: Wrap(
@@ -330,7 +439,10 @@ class _HomePageState extends State<HomePage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(d, Period.forDate(DateTime.now(), startDay: _startDayCache)),
+              onPressed: () => Navigator.pop(
+                d,
+                Period.forDate(DateTime.now(), startDay: _startDayCache),
+              ),
               child: const Text('Periodo attuale'),
             ),
           ],
@@ -340,7 +452,11 @@ class _HomePageState extends State<HomePage> {
     if (picked != null) setState(() => _period = picked);
   }
 
-  Widget _accountChips(List<Account> accounts, Set<String> scope, List<TxLite> lite) {
+  Widget _accountChips(
+    List<Account> accounts,
+    Set<String> scope,
+    List<TxLite> lite,
+  ) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -359,7 +475,16 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.only(right: 8),
               child: GestureDetector(
                 // Tenendo premuto un conto si modifica (nome, saldo) senza lasciare la home.
-                onLongPress: () => AccountsPage.edit(context, a, accountBalance(a.id, a.initialCents, lite, asOf: DateTime.now())),
+                onLongPress: () => AccountsPage.edit(
+                  context,
+                  a,
+                  accountBalance(
+                    a.id,
+                    a.initialCents,
+                    lite,
+                    asOf: DateTime.now(),
+                  ),
+                ),
                 child: FilterChip(
                   label: Text(a.name),
                   selected: scope.contains(a.id),
@@ -378,99 +503,172 @@ class _HomePageState extends State<HomePage> {
 
   /// Altezza della scheda saldo aperta (serve alla versione che si comprime scorrendo).
   double _summaryExtent(PeriodSummary s) =>
-      250 + (s.plannedExpenseCents != 0 || s.plannedIncomeCents != 0 ? 54 : 0) + (s.transferInCents != 0 || s.transferOutCents != 0 ? 26 : 0);
+      250 +
+      (s.plannedExpenseCents != 0 || s.plannedIncomeCents != 0 ? 54 : 0) +
+      (s.transferInCents != 0 || s.transferOutCents != 0 ? 26 : 0);
 
   /// Scheda del saldo. Con [t] (0 = aperta, 1 = compressa) mostra la versione che si riduce al solo saldo.
-  Widget _summaryCard(PeriodSummary s, List<Account> accounts, Set<String> scope, List<TxLite> lite, {double? t}) {
+  Widget _summaryCard(
+    PeriodSummary s,
+    List<Account> accounts,
+    Set<String> scope,
+    List<TxLite> lite, {
+    double? t,
+  }) {
     final good = s.isPositive;
     final shown = accounts.where((a) => scope.isEmpty || scope.contains(a.id));
-    final balance = shown.fold<int>(0, (sum, a) => sum + accountBalance(a.id, a.initialCents, lite, asOf: DateTime.now()));
+    final balance = shown.fold<int>(
+      0,
+      (sum, a) =>
+          sum +
+          accountBalance(a.id, a.initialCents, lite, asOf: DateTime.now()),
+    );
     // Il saldo dei conti selezionati: i giroconti tra conti nel perimetro si annullano da soli.
     const onHero = Colors.white;
     final onHeroSoft = Colors.white.withValues(alpha: .78);
     final pillBg = Colors.white.withValues(alpha: .18);
 
-    Widget flow(IconData icon, String label, int cents, {bool soft = false}) => Expanded(
-          child: Row(
+    Widget flow(
+      IconData icon,
+      String label,
+      int cents, {
+      bool soft = false,
+    }) => Expanded(
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: pillBg, shape: BoxShape.circle),
+            child: Icon(icon, size: 16, color: onHero),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(color: pillBg, shape: BoxShape.circle),
-                child: Icon(icon, size: 16, color: onHero),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TextStyle(fontSize: 11, color: onHeroSoft)),
-                  Text(formatCents(cents),
-                      style: TextStyle(fontWeight: FontWeight.w700, color: soft ? onHeroSoft : onHero)),
-                ],
+              Text(label, style: TextStyle(fontSize: 11, color: onHeroSoft)),
+              Text(
+                formatCents(cents),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: soft ? onHeroSoft : onHero,
+                ),
               ),
             ],
           ),
-        );
+        ],
+      ),
+    );
 
     final expanded = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(shown.length == 1 ? 'Saldo di ${shown.first.name}' : 'Saldo di tutti i conti',
-                    style: TextStyle(color: onHeroSoft, fontSize: 13, fontWeight: FontWeight.w500)),
-              ),
-              if (shown.length == 1)
-                IconButton(
-                  tooltip: 'Modifica "${shown.first.name}" / correggi saldo',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.edit_outlined, size: 18, color: onHero),
-                  onPressed: () => AccountsPage.edit(
-                      context, shown.first, accountBalance(shown.first.id, shown.first.initialCents, lite, asOf: DateTime.now())),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                shown.length == 1
+                    ? 'Saldo di ${shown.first.name}'
+                    : 'Saldo di tutti i conti',
+                style: TextStyle(
+                  color: onHeroSoft,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
+              ),
+            ),
+            if (shown.length == 1)
+              IconButton(
+                tooltip: 'Modifica "${shown.first.name}" / correggi saldo',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(ic(Icons.edit_outlined), size: 18, color: onHero),
+                onPressed: () => AccountsPage.edit(
+                  context,
+                  shown.first,
+                  accountBalance(
+                    shown.first.id,
+                    shown.first.initialCents,
+                    lite,
+                    asOf: DateTime.now(),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            formatCents(balance),
+            style: const TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.w800,
+              color: onHero,
+              letterSpacing: -.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: pillBg,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                good ? ic(Icons.trending_up) : ic(Icons.trending_down),
+                color: onHero,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${good ? 'Mese in positivo' : 'Mese in negativo'}  ${formatCents(s.projectedNetCents)}',
+                style: const TextStyle(
+                  color: onHero,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(formatCents(balance),
-                style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, color: onHero, letterSpacing: -.5)),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(20)),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(good ? Icons.trending_up : Icons.trending_down, color: onHero, size: 18),
-                const SizedBox(width: 6),
-                Text('${good ? 'Mese in positivo' : 'Mese in negativo'}  ${formatCents(s.projectedNetCents)}',
-                    style: const TextStyle(color: onHero, fontWeight: FontWeight.w600, fontSize: 13)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(children: [
-            flow(Icons.south_west, 'Entrate', s.incomeCents),
-            flow(Icons.north_east, 'Uscite', s.expenseCents),
-          ]),
-          if (s.plannedExpenseCents != 0 || s.plannedIncomeCents != 0) ...[
-            const SizedBox(height: 12),
-            Row(children: [
-              flow(Icons.schedule, 'Entrate previste', s.plannedIncomeCents, soft: true),
-              flow(Icons.schedule, 'Uscite previste', s.plannedExpenseCents, soft: true),
-            ]),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            flow(ic(Icons.south_west), 'Entrate', s.incomeCents),
+            flow(ic(Icons.north_east), 'Uscite', s.expenseCents),
           ],
-          if (s.transferInCents != 0 || s.transferOutCents != 0) ...[
-            const SizedBox(height: 10),
-            Text(
-              'Giroconti: +${formatCents(s.transferInCents)} / −${formatCents(s.transferOutCents)} (non contano nel mese)',
-              style: TextStyle(color: onHeroSoft, fontSize: 11),
-            ),
-          ],
+        ),
+        if (s.plannedExpenseCents != 0 || s.plannedIncomeCents != 0) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              flow(
+                ic(Icons.schedule),
+                'Entrate previste',
+                s.plannedIncomeCents,
+                soft: true,
+              ),
+              flow(
+                ic(Icons.schedule),
+                'Uscite previste',
+                s.plannedExpenseCents,
+                soft: true,
+              ),
+            ],
+          ),
         ],
-      );
+        if (s.transferInCents != 0 || s.transferOutCents != 0) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Giroconti: +${formatCents(s.transferInCents)} / −${formatCents(s.transferOutCents)} (non contano nel mese)',
+            style: TextStyle(color: onHeroSoft, fontSize: 11),
+          ),
+        ],
+      ],
+    );
 
     final compact = Row(
       children: [
@@ -479,21 +677,46 @@ class _HomePageState extends State<HomePage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(shown.length == 1 ? 'Saldo di ${shown.first.name}' : 'Saldo di tutti i conti',
-                  style: TextStyle(color: onHeroSoft, fontSize: 11)),
-              Text(formatCents(balance), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: onHero)),
+              Text(
+                shown.length == 1
+                    ? 'Saldo di ${shown.first.name}'
+                    : 'Saldo di tutti i conti',
+                style: TextStyle(color: onHeroSoft, fontSize: 11),
+              ),
+              Text(
+                formatCents(balance),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: onHero,
+                ),
+              ),
             ],
           ),
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(
+            color: pillBg,
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(good ? Icons.trending_up : Icons.trending_down, color: onHero, size: 16),
+              Icon(
+                good ? ic(Icons.trending_up) : ic(Icons.trending_down),
+                color: onHero,
+                size: 16,
+              ),
               const SizedBox(width: 4),
-              Text(formatCents(s.projectedNetCents), style: const TextStyle(color: onHero, fontWeight: FontWeight.w600, fontSize: 12)),
+              Text(
+                formatCents(s.projectedNetCents),
+                style: const TextStyle(
+                  color: onHero,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
@@ -503,15 +726,26 @@ class _HomePageState extends State<HomePage> {
     final p = t ?? 0.0;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      padding: EdgeInsets.symmetric(horizontal: 20 - 4 * p, vertical: t == null ? 20 : 20 - 8 * p),
+      padding: EdgeInsets.symmetric(
+        horizontal: 20 - 4 * p,
+        vertical: t == null ? 20 : 20 - 8 * p,
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: balance < 0 ? const [Color(0xFF9F1239), Color(0xFFE11D48)] : [activePalette.gradientDark, activePalette.gradientLight],
+          colors: balance < 0
+              ? const [Color(0xFF9F1239), Color(0xFFE11D48)]
+              : [activePalette.gradientDark, activePalette.gradientLight],
         ),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .18),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: t == null
           ? expanded
@@ -523,14 +757,21 @@ class _HomePageState extends State<HomePage> {
                   opacity: (1 - p * 1.8).clamp(0.0, 1.0),
                   child: IgnorePointer(
                     ignoring: p > .4,
-                    child: OverflowBox(alignment: Alignment.topLeft, maxHeight: double.infinity, child: expanded),
+                    child: OverflowBox(
+                      alignment: Alignment.topLeft,
+                      maxHeight: double.infinity,
+                      child: expanded,
+                    ),
                   ),
                 ),
                 // Compressa: solo il saldo.
                 Positioned.fill(
                   child: Opacity(
                     opacity: ((p - .45) * 2.2).clamp(0.0, 1.0),
-                    child: Align(alignment: Alignment.centerLeft, child: compact),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: compact,
+                    ),
                   ),
                 ),
               ],
@@ -539,19 +780,31 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Ogni movimento in una scheda arrotondata.
-  Widget _txTile(BuildContext context, Transaction t, Map<String, String> names, int startDay, Period period) => Card(
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-        clipBehavior: Clip.antiAlias,
-        child: _txTileBody(context, t, names, startDay, period),
-      );
+  Widget _txTile(
+    BuildContext context,
+    Transaction t,
+    Map<String, String> names,
+    int startDay,
+    Period period,
+  ) => Card(
+    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+    clipBehavior: Clip.antiAlias,
+    child: _txTileBody(context, t, names, startDay, period),
+  );
 
-  Widget _txTileBody(BuildContext context, Transaction t, Map<String, String> names, int startDay, Period period) {
+  Widget _txTileBody(
+    BuildContext context,
+    Transaction t,
+    Map<String, String> names,
+    int startDay,
+    Period period,
+  ) {
     final k = kindOf(t.kind);
     final scheme = Theme.of(context).colorScheme;
     final (icon, color, sign) = switch (k) {
-      TxKind.income => (Icons.south_west, Colors.green.shade700, '+'),
-      TxKind.expense => (Icons.north_east, scheme.error, '−'),
-      TxKind.transfer => (Icons.swap_horiz, scheme.primary, ''),
+      TxKind.income => (ic(Icons.south_west), Colors.green.shade700, '+'),
+      TxKind.expense => (ic(Icons.north_east), scheme.error, '−'),
+      TxKind.transfer => (ic(Icons.swap_horiz), scheme.primary, ''),
     };
     final where = k == TxKind.transfer
         ? '${names[t.accountId] ?? '?'} → ${names[t.toAccountId] ?? '?'}'
@@ -561,38 +814,70 @@ class _HomePageState extends State<HomePage> {
     final catColor = k == TxKind.transfer ? null : categoryColor(cat);
     final moved = t.period != Period.forDate(t.date, startDay: startDay).key;
     final now = DateTime.now();
-    final due = t.planned && !t.date.isAfter(DateTime(now.year, now.month, now.day, 23, 59, 59)); // data arrivata
+    final due =
+        t.planned &&
+        !t.date.isAfter(
+          DateTime(now.year, now.month, now.day, 23, 59, 59),
+        ); // data arrivata
     return ListTile(
       leading: CircleAvatar(
-          backgroundColor: (catColor ?? color).withValues(alpha: .12),
-          child: Icon(t.planned ? Icons.schedule : (catIcon ?? icon), color: t.planned ? scheme.outline : (catColor ?? color))),
-      title: Text(t.note.isEmpty ? (k == TxKind.transfer ? 'Giroconto' : where) : t.note),
-      subtitle: Text('${DateFormat('EEE d MMM', 'it_IT').format(t.date)} · $where${cat != null ? ' · ${cat.name}' : ''}${moved ? ' · fuori periodo' : ''}'
-          '${t.planned ? (due ? ' · DA CONFERMARE' : ' · previsto') : ''}'),
+        backgroundColor: (catColor ?? color).withValues(alpha: .12),
+        child: Icon(
+          t.planned ? ic(Icons.schedule) : (catIcon ?? icon),
+          color: t.planned ? scheme.outline : (catColor ?? color),
+        ),
+      ),
+      title: Text(
+        t.note.isEmpty ? (k == TxKind.transfer ? 'Giroconto' : where) : t.note,
+      ),
+      subtitle: Text(
+        '${DateFormat('EEE d MMM', 'it_IT').format(t.date)} · $where${cat != null ? ' · ${cat.name}' : ''}${moved ? ' · fuori periodo' : ''}'
+        '${t.planned ? (due ? ' · DA CONFERMARE' : ' · previsto') : ''}',
+      ),
       trailing: t.planned
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('$sign${formatCents(t.amountCents)}', style: TextStyle(color: scheme.outline, fontWeight: FontWeight.w600)),
+                Text(
+                  '$sign${formatCents(t.amountCents)}',
+                  style: TextStyle(
+                    color: scheme.outline,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 IconButton(
                   tooltip: 'Conferma: è avvenuto',
-                  icon: Icon(Icons.check_circle_outline, color: due ? Colors.green.shade700 : scheme.outline),
+                  icon: Icon(
+                    ic(Icons.check_circle_outline),
+                    color: due ? Colors.green.shade700 : scheme.outline,
+                  ),
                   onPressed: () {
                     db.confirmTransaction(t.id);
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(
-                        content: const Text('Movimento confermato'),
-                        action: SnackBarAction(label: 'Annulla', onPressed: () => db.unconfirmTransaction(t.id)),
-                      ));
+                      ..showSnackBar(
+                        SnackBar(
+                          content: const Text('Movimento confermato'),
+                          action: SnackBarAction(
+                            label: 'Annulla',
+                            onPressed: () => db.unconfirmTransaction(t.id),
+                          ),
+                        ),
+                      );
                   },
                 ),
               ],
             )
-          : Text('$sign${formatCents(t.amountCents)}', style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+          : Text(
+              '$sign${formatCents(t.amountCents)}',
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            ),
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => TxForm(startDay: startDay, defaultPeriod: period, existing: t)),
+        MaterialPageRoute(
+          builder: (_) =>
+              TxForm(startDay: startDay, defaultPeriod: period, existing: t),
+        ),
       ),
       // Tenendo premuto un movimento confermato lo riporti a "previsto" (conferma data per sbaglio).
       onLongPress: t.planned
@@ -602,10 +887,18 @@ class _HomePageState extends State<HomePage> {
                 context: context,
                 builder: (d) => AlertDialog(
                   title: const Text('Riportare a previsto?'),
-                  content: const Text('Il movimento non conterà più in entrate, uscite e saldo finché non lo confermi di nuovo.'),
+                  content: const Text(
+                    'Il movimento non conterà più in entrate, uscite e saldo finché non lo confermi di nuovo.',
+                  ),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('No')),
-                    FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Riporta a previsto')),
+                    TextButton(
+                      onPressed: () => Navigator.pop(d, false),
+                      child: const Text('No'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(d, true),
+                      child: const Text('Riporta a previsto'),
+                    ),
                   ],
                 ),
               );
@@ -614,16 +907,30 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  List<Widget> _calendarSection(BuildContext context, Period period, int startDay, List<Transaction> visible, Map<String, String> names) {
+  List<Widget> _calendarSection(
+    BuildContext context,
+    Period period,
+    int startDay,
+    List<Transaction> visible,
+    Map<String, String> names,
+  ) {
     final scheme = Theme.of(context).colorScheme;
-    final from = period.start(startDay: startDay), to = period.end(startDay: startDay);
+    final from = period.start(startDay: startDay),
+        to = period.end(startDay: startDay);
     final days = <DateTime>[];
-    for (var d = from; !d.isAfter(to); d = DateTime(d.year, d.month, d.day + 1)) {
+    for (
+      var d = from;
+      !d.isAfter(to);
+      d = DateTime(d.year, d.month, d.day + 1)
+    ) {
       days.add(d);
     }
     String key(DateTime d) => '${d.year}-${d.month}-${d.day}';
 
-    final inc = <String, int>{}, exp = <String, int>{}, other = <String, bool>{}, plannedDays = <String>{};
+    final inc = <String, int>{},
+        exp = <String, int>{},
+        other = <String, bool>{},
+        plannedDays = <String>{};
     for (final t in visible) {
       final k = key(t.date);
       if (t.planned) {
@@ -648,7 +955,14 @@ class _HomePageState extends State<HomePage> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
-          children: [for (final w in weekdays) Expanded(child: Center(child: Text(w, style: Theme.of(context).textTheme.labelSmall)))],
+          children: [
+            for (final w in weekdays)
+              Expanded(
+                child: Center(
+                  child: Text(w, style: Theme.of(context).textTheme.labelSmall),
+                ),
+              ),
+          ],
         ),
       ),
       GridView.count(
@@ -660,61 +974,102 @@ class _HomePageState extends State<HomePage> {
         children: [
           for (var i = 0; i < from.weekday - 1; i++) const SizedBox.shrink(),
           for (final d in days)
-            Builder(builder: (context) {
-              final k = key(d);
-              final isSel = k == selKey;
-              final isToday = k == key(today);
-              final net = (inc[k] ?? 0) - (exp[k] ?? 0);
-              final has = inc.containsKey(k) || exp.containsKey(k) || other.containsKey(k);
-              return InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => _day = d),
-                child: Container(
-                  margin: const EdgeInsets.all(1.5),
-                  decoration: BoxDecoration(
-                    color: isSel ? scheme.primaryContainer : null,
-                    border: isToday ? Border.all(color: scheme.primary, width: 1.5) : null,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(d.day == 1 || d == from ? '${d.day} ${monthAbbr.format(d)}' : '${d.day}',
-                          style: TextStyle(fontSize: d.day == 1 || d == from ? 10 : 13, fontWeight: isSel ? FontWeight.bold : null)),
-                      if (has && (inc.containsKey(k) || exp.containsKey(k)))
+            Builder(
+              builder: (context) {
+                final k = key(d);
+                final isSel = k == selKey;
+                final isToday = k == key(today);
+                final net = (inc[k] ?? 0) - (exp[k] ?? 0);
+                final has =
+                    inc.containsKey(k) ||
+                    exp.containsKey(k) ||
+                    other.containsKey(k);
+                return InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => setState(() => _day = d),
+                  child: Container(
+                    margin: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: isSel ? scheme.primaryContainer : null,
+                      border: isToday
+                          ? Border.all(color: scheme.primary, width: 1.5)
+                          : null,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
                         Text(
-                          '${net >= 0 ? '+' : '−'}${(net.abs() / 100).round()}',
-                          style: TextStyle(fontSize: 10, color: net >= 0 ? Colors.green.shade700 : scheme.error),
-                        )
-                      else if (has)
-                        Icon(Icons.swap_horiz, size: 11, color: scheme.primary)
-                      else if (plannedDays.contains(k))
-                        Icon(Icons.schedule, size: 11, color: scheme.outline)
-                      else
-                        const SizedBox(height: 12),
-                    ],
+                          d.day == 1 || d == from
+                              ? '${d.day} ${monthAbbr.format(d)}'
+                              : '${d.day}',
+                          style: TextStyle(
+                            fontSize: d.day == 1 || d == from ? 10 : 13,
+                            fontWeight: isSel ? FontWeight.bold : null,
+                          ),
+                        ),
+                        if (has && (inc.containsKey(k) || exp.containsKey(k)))
+                          Text(
+                            '${net >= 0 ? '+' : '−'}${(net.abs() / 100).round()}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: net >= 0
+                                  ? Colors.green.shade700
+                                  : scheme.error,
+                            ),
+                          )
+                        else if (has)
+                          Icon(
+                            ic(Icons.swap_horiz),
+                            size: 11,
+                            color: scheme.primary,
+                          )
+                        else if (plannedDays.contains(k))
+                          Icon(
+                            ic(Icons.schedule),
+                            size: 11,
+                            color: scheme.outline,
+                          )
+                        else
+                          const SizedBox(height: 12),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
         ],
       ),
       const Divider(),
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-        child: Text(DateFormat('EEEE d MMMM', 'it_IT').format(sel), style: Theme.of(context).textTheme.titleMedium),
+        child: Text(
+          DateFormat('EEEE d MMMM', 'it_IT').format(sel),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
       ),
       if (dayTxs.isEmpty)
-        const Padding(padding: EdgeInsets.all(16), child: Text('Nessun movimento in questo giorno')),
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('Nessun movimento in questo giorno'),
+        ),
       for (final t in dayTxs) _txTile(context, t, names, startDay, period),
       Padding(
         padding: const EdgeInsets.all(12),
         child: OutlinedButton.icon(
-          icon: const Icon(Icons.add),
-          label: Text('Aggiungi movimento il ${DateFormat('d MMM', 'it_IT').format(sel)}'),
+          icon: Icon(ic(Icons.add)),
+          label: Text(
+            'Aggiungi movimento il ${DateFormat('d MMM', 'it_IT').format(sel)}',
+          ),
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => TxForm(startDay: startDay, defaultPeriod: period, initialDate: sel)),
+            MaterialPageRoute(
+              builder: (_) => TxForm(
+                startDay: startDay,
+                defaultPeriod: period,
+                initialDate: sel,
+              ),
+            ),
           ),
         ),
       ),
@@ -737,8 +1092,11 @@ class _SummaryHeader extends SliverPersistentHeaderDelegate {
   double get minExtent => minH;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      builder((shrinkOffset / (maxH - minH)).clamp(0.0, 1.0));
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => builder((shrinkOffset / (maxH - minH)).clamp(0.0, 1.0));
 
   @override
   bool shouldRebuild(covariant _SummaryHeader oldDelegate) => true;

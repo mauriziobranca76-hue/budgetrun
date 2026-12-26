@@ -9,6 +9,7 @@ import '../core/period.dart';
 import '../data/csv_import.dart';
 import '../data/database.dart';
 import '../main.dart';
+import 'app_icons.dart';
 
 /// Importazione di movimenti da un file CSV (es. esportazione da Home Money o dalla banca).
 class ImportPage extends StatefulWidget {
@@ -182,7 +183,7 @@ class _ImportPageState extends State<ImportPage> {
             'Riconosco anche Descrizione, Categoria e Conto. Importare due volte lo stesso file non crea duplicati.',
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: _pick, icon: const Icon(Icons.upload_file), label: const Text('Scegli file')),
+          FilledButton.icon(onPressed: _pick, icon: Icon(ic(Icons.upload_file)), label: const Text('Scegli file')),
           if (_error != null)
             Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
           if (r != null) ...[
@@ -235,7 +236,7 @@ class _ImportPageState extends State<ImportPage> {
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : _import,
-                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download_done),
+                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(ic(Icons.download_done)),
                 label: Text('Importa ${r.rows.length} movimenti'),
               ),
             ],

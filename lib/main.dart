@@ -13,6 +13,8 @@ import 'sync/sync_service.dart';
 import 'ui/app_theme.dart';
 import 'ui/home_page.dart';
 import 'ui/tray.dart';
+import 'update/update_state.dart';
+import 'ui/app_icons.dart';
 
 late final AppDatabase db;
 late final SyncService sync;
@@ -29,6 +31,9 @@ Future<void> main(List<String> args) async {
   Timer.periodic(const Duration(hours: 1), (_) => generateRecurrings(db));
   runApp(const BudgetRunApp());
   unawaited(_startTray(args));
+  updates.loadVersion();
+  // Controllo aggiornamenti a metà strada dall'avvio, senza rallentare l'apertura.
+  unawaited(Future<void>.delayed(const Duration(seconds: 6), () => updates.checkAndDownload(auto: true)));
   await sync.start();
 }
 
@@ -60,6 +65,21 @@ class BudgetRunApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<String?>(
+      stream: db.watchSetting('uiIcons'),
+      builder: (context, uSnap) {
+        final idx = uiIconStyleIndex(uSnap.data);
+        if (idx != activeUiIconStyle) {
+          activeUiIconStyle = idx;
+          // Le icone sono già scritte nei widget: serve rifare l'intera interfaccia (senza perdere la pagina aperta).
+          WidgetsBinding.instance.addPostFrameCallback((_) => WidgetsBinding.instance.reassembleApplication());
+        }
+        return _themed();
+      },
+    );
+  }
+
+  Widget _themed() {
     return StreamBuilder<String?>(
       stream: db.watchSetting('themePalette'),
       builder: (context, pSnap) => StreamBuilder<String?>(

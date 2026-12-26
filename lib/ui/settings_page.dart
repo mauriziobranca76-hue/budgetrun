@@ -10,6 +10,8 @@ import 'category_icons.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
 import 'sync_page.dart';
+import 'app_icons.dart';
+import '../update/update_state.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -26,7 +28,7 @@ class SettingsPage extends StatelessWidget {
             builder: (context, snap) {
               final day = snap.data!;
               return ListTile(
-                leading: const Icon(Icons.event_repeat),
+                leading: Icon(ic(Icons.event_repeat)),
                 title: const Text('Giorno di inizio del mese'),
                 subtitle: Text(day == 1
                     ? 'Mese di calendario (dal 1 alla fine del mese)'
@@ -78,7 +80,7 @@ class SettingsPage extends StatelessWidget {
                               border: Border.all(
                                   color: p.id == current.id ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 3),
                             ),
-                            child: p.id == current.id ? const Icon(Icons.check, color: Colors.white) : null,
+                            child: p.id == current.id ? Icon(ic(Icons.check), color: Colors.white) : null,
                           ),
                         ),
                       ),
@@ -92,8 +94,51 @@ class SettingsPage extends StatelessWidget {
             child: Text('Il colore cambia l\'aspetto dell\'app e l\'icona.'),
           ),
           const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text("Stile delle icone dell'interfaccia"),
+          ),
+          StreamBuilder<String?>(
+            stream: db.watchSetting('uiIcons'),
+            builder: (context, uSnap) {
+              final cur = uiIconStyleIndex(uSnap.data);
+              final scheme = Theme.of(context).colorScheme;
+              const sample = [Icons.home, Icons.shopping_cart, Icons.settings, Icons.favorite, Icons.search];
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (var i = 0; i < uiIconStyles.length; i++)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => db.setSetting('uiIcons', uiIconStyles[i].$1),
+                        child: Container(
+                          width: 150,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: i == cur ? scheme.primary : scheme.outlineVariant, width: i == cur ? 2.5 : 1),
+                          ),
+                          child: Column(
+                            children: [
+                              Wrap(spacing: 4, runSpacing: 4, alignment: WrapAlignment.center, children: [
+                                for (final b in sample) Icon(icAs(b, i), size: 22, color: i == cur ? scheme.primary : null),
+                              ]),
+                              const SizedBox(height: 6),
+                              Text(uiIconStyles[i].$2, style: Theme.of(context).textTheme.labelLarge),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text('Icona'),
+            child: Text("Icona dell'app"),
           ),
           StreamBuilder<String?>(
             stream: db.watchSetting('themePalette'),
@@ -141,12 +186,12 @@ class SettingsPage extends StatelessWidget {
           StreamBuilder<String?>(
             stream: db.watchSetting('themeMode'),
             builder: (context, snap) => Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
               child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'system', icon: Icon(Icons.brightness_auto), label: Text('Automatico')),
-                  ButtonSegment(value: 'light', icon: Icon(Icons.light_mode_outlined), label: Text('Chiaro')),
-                  ButtonSegment(value: 'dark', icon: Icon(Icons.dark_mode_outlined), label: Text('Scuro')),
+                segments: [
+                  ButtonSegment(value: 'system', icon: Icon(ic(Icons.brightness_auto)), label: Text('Automatico')),
+                  ButtonSegment(value: 'light', icon: Icon(ic(Icons.light_mode_outlined)), label: Text('Chiaro')),
+                  ButtonSegment(value: 'dark', icon: Icon(ic(Icons.dark_mode_outlined)), label: Text('Scuro')),
                 ],
                 selected: {snap.data ?? 'system'},
                 onSelectionChanged: (v) => db.setSetting('themeMode', v.first),
@@ -159,7 +204,7 @@ class SettingsPage extends StatelessWidget {
             StreamBuilder<String?>(
               stream: db.watchSetting('closeToTray'),
               builder: (context, snap) => SwitchListTile(
-                secondary: const Icon(Icons.minimize),
+                secondary: Icon(ic(Icons.minimize)),
                 title: const Text("Chiudi nell'area di notifica"),
                 subtitle: const Text('La X della finestra la nasconde: BudgetRun resta attivo vicino all\'orologio. Per uscire: tasto destro sull\'icona → Esci'),
                 value: snap.data != 'false',
@@ -175,7 +220,7 @@ class SettingsPage extends StatelessWidget {
                 final accounts = accSnap.data ?? const <Account>[];
                 final def = accounts.any((a) => a.id == defSnap.data) ? defSnap.data : null;
                 return ListTile(
-                  leading: const Icon(Icons.account_balance),
+                  leading: Icon(ic(Icons.account_balance)),
                   title: const Text('Conto predefinito'),
                   subtitle: const Text('Si apre già selezionato nella pagina iniziale e nei nuovi movimenti'),
                   trailing: DropdownButton<String?>(
@@ -192,27 +237,29 @@ class SettingsPage extends StatelessWidget {
           ),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.cloud_sync_outlined),
+            leading: Icon(ic(Icons.cloud_sync_outlined)),
             title: const Text('Sincronizzazione Google Drive'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Icon(ic(Icons.chevron_right)),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SyncPage())),
           ),
           ListTile(
-            leading: const Icon(Icons.repeat),
+            leading: Icon(ic(Icons.repeat)),
             title: const Text('Movimenti ricorrenti'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Icon(ic(Icons.chevron_right)),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecurringPage())),
           ),
           ListTile(
-            leading: const Icon(Icons.upload_file),
+            leading: Icon(ic(Icons.upload_file)),
             title: const Text('Importa da CSV'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Icon(ic(Icons.chevron_right)),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPage())),
           ),
+          const Divider(),
+          const _UpdateTile(),
           ListTile(
-            leading: const Icon(Icons.category_outlined),
+            leading: Icon(ic(Icons.category_outlined)),
             title: const Text('Categorie'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: Icon(ic(Icons.chevron_right)),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesPage())),
           ),
         ],
@@ -235,7 +282,7 @@ class _AutostartTileState extends State<_AutostartTile> {
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
-        secondary: const Icon(Icons.power_settings_new),
+        secondary: Icon(ic(Icons.power_settings_new)),
         title: const Text('Avvia con il computer'),
         subtitle: const Text("Parte da solo quando accedi, ridotto a icona vicino all'orologio, e sincronizza i dati"),
         value: _on,
@@ -290,7 +337,7 @@ class CategoriesPage extends StatelessWidget {
                         child: CircleAvatar(
                           radius: 15,
                           backgroundColor: Theme.of(c).colorScheme.surfaceContainerHighest,
-                          child: colorValue == null ? const Icon(Icons.check, size: 16) : const Icon(Icons.block, size: 14),
+                          child: colorValue == null ? Icon(ic(Icons.check), size: 16) : Icon(ic(Icons.block), size: 14),
                         ),
                       ),
                       for (final v in categoryColorChoices)
@@ -300,7 +347,7 @@ class CategoriesPage extends StatelessWidget {
                           child: CircleAvatar(
                             radius: 15,
                             backgroundColor: Color(v),
-                            child: colorValue == v ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                            child: colorValue == v ? Icon(ic(Icons.check), size: 16, color: Colors.white) : null,
                           ),
                         ),
                     ],
@@ -363,7 +410,7 @@ class CategoriesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Categorie')),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context), child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context), child: Icon(ic(Icons.add))),
       body: StreamBuilder<List<Category>>(
         stream: db.watchCategories(),
         builder: (context, snap) {
@@ -371,13 +418,13 @@ class CategoriesPage extends StatelessWidget {
           Widget tile(Category c) => ListTile(
                 leading: CircleAvatar(
                   backgroundColor: (categoryColor(c) ?? Theme.of(context).colorScheme.primary).withValues(alpha: .14),
-                  child: Icon(categoryIconData(c) ?? (c.kind == 'income' ? Icons.south_west : Icons.north_east),
+                  child: Icon(categoryIconData(c) ?? (c.kind == 'income' ? ic(Icons.south_west) : ic(Icons.north_east)),
                       color: categoryColor(c) ?? Theme.of(context).colorScheme.primary),
                 ),
                 title: Text(c.name),
                 onTap: () => _edit(context, c),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
+                  icon: Icon(ic(Icons.delete_outline)),
                   onPressed: () => db.deleteCategory(c.id),
                 ),
               );
@@ -398,6 +445,54 @@ class CategoriesPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Versione installata, controllo manuale e interruttore del controllo all'avvio.
+class _UpdateTile extends StatelessWidget {
+  const _UpdateTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final u = updates;
+        final subtitle = switch (u.status) {
+          UpdateStatus.checking => 'Controllo in corso…',
+          UpdateStatus.downloading => 'Scarico la versione ${u.info?.version}… ${(u.progress * 100).round()}%',
+          UpdateStatus.ready => 'Versione ${u.info?.version} scaricata, pronta da installare',
+          UpdateStatus.upToDate => 'Sei aggiornato',
+          UpdateStatus.error => u.error ?? 'Errore',
+          UpdateStatus.idle => 'Tocca per cercare aggiornamenti',
+        };
+        return Column(children: [
+          ListTile(
+            leading: Icon(ic(Icons.info)),
+            title: Text('BudgetRun ${u.version.isEmpty ? '' : 'versione ${u.version}'}'),
+            subtitle: Text(subtitle),
+            trailing: u.status == UpdateStatus.ready
+                ? FilledButton(onPressed: () => u.install(context), child: const Text('Installa'))
+                : (u.status == UpdateStatus.checking || u.status == UpdateStatus.downloading
+                    ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : IconButton(
+                        tooltip: 'Cerca aggiornamenti',
+                        icon: Icon(ic(Icons.refresh)),
+                        onPressed: () => u.checkAndDownload())),
+          ),
+          StreamBuilder<String?>(
+            stream: db.watchSetting('autoUpdate'),
+            builder: (context, snap) => SwitchListTile(
+              secondary: Icon(ic(Icons.system_update)),
+              title: const Text("Controlla gli aggiornamenti all'avvio"),
+              subtitle: const Text('Se ce n\'è uno nuovo lo scarica da solo; l\'installazione la confermi tu'),
+              value: snap.data != 'false',
+              onChanged: (v) => db.setSetting('autoUpdate', v ? 'true' : 'false'),
+            ),
+          ),
+        ]);
+      },
     );
   }
 }

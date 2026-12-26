@@ -164,7 +164,7 @@ class _Menu extends DBusObject {
   DBusValue _node(int id) => DBusStruct([
         DBusInt32(id),
         _props(id),
-        DBusArray.variant(id == 0 ? [for (final c in _labels.keys) DBusVariant(_node(c))] : []),
+        DBusArray.variant(id == 0 ? [for (final c in _labels.keys) _node(c)] : []),
       ]);
 
   @override

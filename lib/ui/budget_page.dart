@@ -5,6 +5,7 @@ import '../core/money.dart';
 import '../core/period.dart';
 import '../data/database.dart';
 import '../main.dart';
+import 'app_icons.dart';
 
 /// Budget mensile per categoria e report delle spese del periodo.
 class BudgetPage extends StatefulWidget {
@@ -88,12 +89,12 @@ class _BudgetPageState extends State<BudgetPage> {
                 children: [
                   Row(
                     children: [
-                      IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => setState(() => _period = _period.previous)),
+                      IconButton(icon: Icon(ic(Icons.chevron_left)), onPressed: () => setState(() => _period = _period.previous)),
                       Expanded(
                         child: Text('${monthNames[_period.month - 1]} ${_period.year}',
                             textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
                       ),
-                      IconButton(icon: const Icon(Icons.chevron_right), onPressed: () => setState(() => _period = _period.next)),
+                      IconButton(icon: Icon(ic(Icons.chevron_right)), onPressed: () => setState(() => _period = _period.next)),
                     ],
                   ),
                   ListTile(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../main.dart';
+import 'app_icons.dart';
 
 class SyncPage extends StatelessWidget {
   const SyncPage({super.key});
@@ -19,7 +20,7 @@ class SyncPage extends StatelessWidget {
             children: [
               Card(
                 child: ListTile(
-                  leading: Icon(sync.signedIn ? Icons.cloud_done_outlined : Icons.cloud_off_outlined),
+                  leading: Icon(sync.signedIn ? ic(Icons.cloud_done_outlined) : ic(Icons.cloud_off_outlined)),
                   title: Text(sync.signedIn ? (sync.auth.email ?? 'Account Google') : 'Non collegato'),
                   subtitle: Text(sync.signedIn
                       ? 'I dati si allineano con Google Drive'
@@ -30,7 +31,7 @@ class SyncPage extends StatelessWidget {
               if (!sync.signedIn)
                 FilledButton.icon(
                   onPressed: sync.signIn,
-                  icon: const Icon(Icons.login),
+                  icon: Icon(ic(Icons.login)),
                   label: const Text('Accedi con Google'),
                 )
               else ...[
@@ -38,13 +39,13 @@ class SyncPage extends StatelessWidget {
                   onPressed: sync.syncing ? null : sync.syncNow,
                   icon: sync.syncing
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.sync),
+                      : Icon(ic(Icons.sync)),
                   label: Text(sync.syncing ? 'Sincronizzazione in corso…' : 'Sincronizza ora'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: sync.signOut,
-                  icon: const Icon(Icons.logout),
+                  icon: Icon(ic(Icons.logout)),
                   label: const Text('Esci'),
                 ),
               ],

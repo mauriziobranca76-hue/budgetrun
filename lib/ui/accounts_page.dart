@@ -6,6 +6,7 @@ import '../core/summary.dart';
 import '../data/database.dart';
 import '../data/seed.dart';
 import '../main.dart';
+import 'app_icons.dart';
 
 /// Saldo iniziale da salvare perché il saldo attuale diventi [entered].
 /// Conto nuovo: il valore inserito è il saldo iniziale. Conto esistente: si sposta
@@ -70,7 +71,7 @@ class AccountsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Conti')),
-      floatingActionButton: FloatingActionButton(onPressed: () => edit(context, null, null), child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: () => edit(context, null, null), child: Icon(ic(Icons.add))),
       body: StreamBuilder<List<Account>>(
         stream: db.watchAccounts(),
         builder: (context, accSnap) => StreamBuilder<List<Transaction>>(
@@ -91,7 +92,7 @@ class AccountsPage extends StatelessWidget {
               children: [
                 for (final a in accounts)
                   ListTile(
-                    leading: const Icon(Icons.account_balance_wallet_outlined),
+                    leading: Icon(ic(Icons.account_balance_wallet_outlined)),
                     title: Text(a.name),
                     trailing: Text(formatCents(accountBalance(a.id, a.initialCents, lite, asOf: DateTime.now())),
                         style: const TextStyle(fontWeight: FontWeight.w600)),

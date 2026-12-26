@@ -8,6 +8,7 @@ import '../data/recurring.dart';
 import '../data/recurring_detect.dart';
 import '../data/seed.dart';
 import '../main.dart';
+import 'app_icons.dart';
 
 /// Movimenti ricorrenti mensili (affitto, abbonamenti, stipendio…).
 class RecurringPage extends StatelessWidget {
@@ -156,12 +157,12 @@ class RecurringPage extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Trova nei movimenti futuri',
-            icon: const Icon(Icons.auto_fix_high),
+            icon: Icon(ic(Icons.auto_fix_high)),
             onPressed: () => _convert(context),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context, null), child: const Icon(Icons.add)),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context, null), child: Icon(ic(Icons.add))),
       body: StreamBuilder<List<Recurring>>(
         stream: db.watchRecurrings(),
         builder: (context, snap) {
@@ -173,7 +174,7 @@ class RecurringPage extends StatelessWidget {
             children: [
               for (final r in list)
                 ListTile(
-                  leading: Icon(r.kind == 'income' ? Icons.south_west : Icons.north_east),
+                  leading: Icon(r.kind == 'income' ? ic(Icons.south_west) : ic(Icons.north_east)),
                   title: Text(r.note.isEmpty ? 'Ricorrente' : r.note),
                   subtitle: Text('Ogni mese il giorno ${r.dayOfMonth}'),
                   trailing: Text(formatCents(r.amountCents), style: const TextStyle(fontWeight: FontWeight.w600)),

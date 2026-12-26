@@ -8,6 +8,7 @@ import '../core/summary.dart';
 import '../data/database.dart';
 import '../data/seed.dart';
 import '../main.dart';
+import 'app_icons.dart';
 
 class TxForm extends StatefulWidget {
   const TxForm({super.key, required this.startDay, required this.defaultPeriod, this.existing, this.initialDate});
@@ -170,17 +171,17 @@ class _TxFormState extends State<TxForm> {
       appBar: AppBar(
         title: Text(widget.existing == null ? 'Nuovo movimento' : 'Modifica movimento'),
         actions: [
-          if (widget.existing != null) IconButton(icon: const Icon(Icons.delete_outline), onPressed: _delete),
+          if (widget.existing != null) IconButton(icon: Icon(ic(Icons.delete_outline)), onPressed: _delete),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         children: [
           SegmentedButton<TxKind>(
-            segments: const [
-              ButtonSegment(value: TxKind.expense, label: Text('Uscita'), icon: Icon(Icons.north_east)),
-              ButtonSegment(value: TxKind.income, label: Text('Entrata'), icon: Icon(Icons.south_west)),
-              ButtonSegment(value: TxKind.transfer, label: Text('Giroconto'), icon: Icon(Icons.swap_horiz)),
+            segments: [
+              ButtonSegment(value: TxKind.expense, label: Text('Uscita'), icon: Icon(ic(Icons.north_east))),
+              ButtonSegment(value: TxKind.income, label: Text('Entrata'), icon: Icon(ic(Icons.south_west))),
+              ButtonSegment(value: TxKind.transfer, label: Text('Giroconto'), icon: Icon(ic(Icons.swap_horiz))),
             ],
             selected: {_kind},
             onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -228,7 +229,7 @@ class _TxFormState extends State<TxForm> {
               side: BorderSide(color: Theme.of(context).colorScheme.outline),
               borderRadius: BorderRadius.circular(4),
             ),
-            leading: const Icon(Icons.calendar_month),
+            leading: Icon(ic(Icons.calendar_month)),
             title: Text(DateFormat('EEEE d MMMM y', 'it_IT').format(_date)),
             subtitle: const Text('Data del movimento'),
             onTap: _pickDate,
@@ -254,7 +255,7 @@ class _TxFormState extends State<TxForm> {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.chevron_left),
+                        icon: Icon(ic(Icons.chevron_left)),
                         onPressed: () => setState(() => _manualPeriod = _period.previous),
                       ),
                       Expanded(
@@ -265,14 +266,14 @@ class _TxFormState extends State<TxForm> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.chevron_right),
+                        icon: Icon(ic(Icons.chevron_right)),
                         onPressed: () => setState(() => _manualPeriod = _period.next),
                       ),
                     ],
                   ),
                   if (_manualPeriod != null && _manualPeriod != auto)
                     TextButton.icon(
-                      icon: const Icon(Icons.auto_fix_high),
+                      icon: Icon(ic(Icons.auto_fix_high)),
                       label: Text('Ripristina automatico (${monthNames[auto.month - 1]} ${auto.year})'),
                       onPressed: () => setState(() => _manualPeriod = null),
                     )
@@ -289,7 +290,7 @@ class _TxFormState extends State<TxForm> {
             decoration: const InputDecoration(labelText: 'Nota', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 24),
-          FilledButton.icon(onPressed: _save, icon: const Icon(Icons.check), label: const Text('Salva')),
+          FilledButton.icon(onPressed: _save, icon: Icon(ic(Icons.check)), label: const Text('Salva')),
         ],
       ),
     );
