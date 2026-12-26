@@ -112,13 +112,29 @@ class Updater {
     }
   }
 
-  /// Android: apre l'installazione guidata. Linux: apre il file con il programma di installazione del sistema.
-  static Future<void> install(File file) async {
-    if (Platform.isAndroid) {
-      await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
-    } else if (Platform.isLinux) {
-      await Process.start('xdg-open', [file.path], mode: ProcessStartMode.detached);
+  /// Android: apre l'installazione guidata del sistema (conferma sul telefono).
+  static Future<void> installAndroid(File file) async {
+    await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
+  }
+
+  /// Linux: installa il .deb con la richiesta di password grafica del sistema (polkit).
+  /// Restituisce null se è andata bene, altrimenti il motivo.
+  static Future<String?> installLinux(File file) async {
+    try {
+      final r = await Process.run('pkexec', ['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', 'install', '-y', '--allow-downgrades', file.path]);
+      if (r.exitCode == 0) return null;
+      if (r.exitCode == 126 || r.exitCode == 127) return 'Installazione annullata (password non confermata).';
+      final err = '${r.stderr}'.trim();
+      return err.isEmpty ? 'Installazione non riuscita (codice ${r.exitCode}).' : err.split('\n').last;
+    } catch (_) {
+      return 'Non riesco ad avviare l\'installazione di sistema.';
     }
+  }
+
+  /// Riapre BudgetRun dopo l'aggiornamento: parte tra un attimo, quando questa copia si è chiusa.
+  static Future<void> relaunchLinux() async {
+    final exe = File('/usr/bin/budgetrun').existsSync() ? '/usr/bin/budgetrun' : Platform.resolvedExecutable;
+    await Process.start('sh', ['-c', 'sleep 2; exec "\$0"', exe], mode: ProcessStartMode.detached);
   }
 
   /// Comando da dare a mano su Linux se l'apertura automatica non installa.

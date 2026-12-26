@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 /// Unione di due fotografie dei dati (dispositivo locale e file su Drive).
 ///
 /// Regola: per ogni riga (stesso `id`, o stessa `key` per le impostazioni) vince
@@ -32,6 +34,10 @@ class MergeResult {
   bool get changedLocal => toApplyLocal.values.any((l) => l.isNotEmpty);
 }
 
+bool _differs(Row a, Row b) => jsonEncode(_sorted(a)) != jsonEncode(_sorted(b));
+Map<String, dynamic> _sorted(Row r) => {for (final k in (r.keys.toList()..sort())) k: r[k]};
+int _score(Row r) => r.values.where((v) => v != null && v != '' && v != false).length;
+
 int _ts(Row r) => (r['updatedAt'] as num?)?.toInt() ?? 0;
 
 MergeResult mergeSnapshots(Snapshot local, Snapshot? remote) {
@@ -56,6 +62,16 @@ MergeResult mergeSnapshots(Snapshot local, Snapshot? remote) {
       } else if (_ts(b) > _ts(a)) {
         out.add(b);
         toLocal.add(b);
+      } else if (_ts(a) == _ts(b) && _score(a) != _score(b) && _differs(a, b)) {
+        // Stesso orario ma contenuto diverso (es. una riga arrivata senza icona): vince quella con più dati,
+        // così le due copie non restano diverse per sempre (a parità di dati resta la locale).
+        final keepLocal = _score(a) > _score(b);
+        out.add(keepLocal ? a : b);
+        if (keepLocal) {
+          needUpload = true;
+        } else {
+          toLocal.add(b);
+        }
       } else {
         out.add(a);
         if (_ts(a) > _ts(b)) needUpload = true;

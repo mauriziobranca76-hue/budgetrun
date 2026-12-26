@@ -58,29 +58,54 @@ class UpdateState extends ChangeNotifier {
   Future<void> install(BuildContext context) async {
     final f = file;
     if (f == null) return;
-    await Updater.install(f);
-    if (Platform.isLinux && context.mounted) {
-      final cmd = Updater.linuxCommand(f);
-      showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Installa l\'aggiornamento'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Il file è stato aperto con l\'installazione di sistema. Se non parte, dal terminale:'),
-            const SizedBox(height: 10),
-            SelectableText(cmd, style: const TextStyle(fontFamily: 'monospace')),
-            const SizedBox(height: 10),
-            const Text('Poi chiudi BudgetRun (Esci dall\'icona vicino all\'orologio) e riaprilo.'),
-          ]),
-          actions: [
-            TextButton(
-                onPressed: () => Clipboard.setData(ClipboardData(text: cmd)),
-                child: const Text('Copia comando')),
-            FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Chiudi')),
-          ],
-        ),
-      );
+    if (Platform.isAndroid) {
+      await Updater.installAndroid(f);
+      return;
     }
+    if (!Platform.isLinux) return;
+    var installing = true;
+    // Finestra di attesa: la richiesta di password la mostra il sistema.
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) => const AlertDialog(
+        title: Text('Installo l\'aggiornamento…'),
+        content: Row(children: [
+          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
+          SizedBox(width: 16),
+          Expanded(child: Text('Conferma con la tua password quando il sistema la chiede. L\'app si riapre da sola.')),
+        ]),
+      ),
+    );
+    final err = await Updater.installLinux(f);
+    if (context.mounted && installing) {
+      installing = false;
+      Navigator.of(context, rootNavigator: true).pop();
+    }
+    if (err == null) {
+      await Updater.relaunchLinux();
+      await db.close();
+      exit(0);
+    }
+    if (!context.mounted) return;
+    final cmd = Updater.linuxCommand(f);
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Installazione non completata'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(err),
+          const SizedBox(height: 12),
+          const Text('Puoi installarlo a mano dal terminale:'),
+          const SizedBox(height: 6),
+          SelectableText(cmd, style: const TextStyle(fontFamily: 'monospace')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: cmd)), child: const Text('Copia comando')),
+          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Chiudi')),
+        ],
+      ),
+    );
   }
 }
 

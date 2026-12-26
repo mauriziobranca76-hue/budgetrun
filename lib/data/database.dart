@@ -200,6 +200,17 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> upsertCategory(CategoriesCompanion c) => into(categories).insertOnConflictUpdate(c);
 
+  /// Una tantum: rimette "adesso" come orario delle categorie con icona o colore, così la versione con
+  /// le icone vince su un'eventuale copia senza icona arrivata da Drive con lo stesso orario.
+  Future<void> touchStyledCategories() async {
+    if ((await watchSetting('iconsTouch').first) == 'done') return;
+    final rows = await (select(categories)..where((c) => c.deleted.equals(false) & (c.icon.isNotNull() | c.color.isNotNull()))).get();
+    for (final c in rows) {
+      await (update(categories)..where((x) => x.id.equals(c.id))).write(CategoriesCompanion(updatedAt: Value(now())));
+    }
+    await setSetting('iconsTouch', 'done');
+  }
+
   Future<void> deleteCategory(String id) => (update(categories)..where((c) => c.id.equals(id)))
       .write(CategoriesCompanion(deleted: const Value(true), updatedAt: Value(now())));
 
