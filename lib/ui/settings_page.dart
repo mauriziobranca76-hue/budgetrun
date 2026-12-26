@@ -4,6 +4,7 @@ import '../data/database.dart';
 import '../data/seed.dart';
 import '../main.dart';
 import 'app_theme.dart';
+import 'autostart.dart';
 import 'import_page.dart';
 import 'recurring_page.dart';
 import 'sync_page.dart';
@@ -86,7 +87,54 @@ class SettingsPage extends StatelessWidget {
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text('Il colore cambia l\'aspetto dell\'app e, su Linux, l\'icona della finestra.'),
+            child: Text('Il colore cambia l\'aspetto dell\'app e l\'icona.'),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text('Icona'),
+          ),
+          StreamBuilder<String?>(
+            stream: db.watchSetting('themePalette'),
+            builder: (context, pSnap) => StreamBuilder<String?>(
+              stream: db.watchSetting('iconStyle'),
+              builder: (context, iSnap) {
+                final pal = paletteById(pSnap.data);
+                final current = iconStyleOf(iSnap.data);
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      for (final (id, name) in iconStyles)
+                        Tooltip(
+                          message: name,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () => db.setSetting('iconStyle', id),
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                    color: id == current ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 2.5),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.asset(iconAsset(id, pal), width: 56, height: 56),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text("Su PC cambia l'icona della finestra e della barra; sul telefono l'icona dell'app resta quella installata."),
           ),
           StreamBuilder<String?>(
             stream: db.watchSetting('themeMode'),
@@ -104,6 +152,8 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(),
+          if (Autostart.supported) const _AutostartTile(),
+          if (Autostart.supported) const Divider(),
           StreamBuilder<List<Account>>(
             stream: db.watchAccounts(),
             builder: (context, accSnap) => StreamBuilder<String?>(
@@ -156,6 +206,31 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Interruttore "Avvia con il computer" (solo PC).
+class _AutostartTile extends StatefulWidget {
+  const _AutostartTile();
+
+  @override
+  State<_AutostartTile> createState() => _AutostartTileState();
+}
+
+class _AutostartTileState extends State<_AutostartTile> {
+  final _auto = Autostart();
+  late bool _on = _auto.enabled;
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        secondary: const Icon(Icons.power_settings_new),
+        title: const Text('Avvia con il computer'),
+        subtitle: const Text("Apre BudgetRun da solo quando accedi, così i dati si sincronizzano subito"),
+        value: _on,
+        onChanged: (v) async {
+          await _auto.set(v);
+          if (mounted) setState(() => _on = _auto.enabled);
+        },
+      );
 }
 
 class CategoriesPage extends StatelessWidget {

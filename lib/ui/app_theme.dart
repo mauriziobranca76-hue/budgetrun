@@ -22,6 +22,19 @@ const palettes = <AppPalette>[
   AppPalette('graphite', 'Grafite', Color(0xFF334155), Color(0xFF1F2937), Color(0xFF64748B)),
 ];
 
+/// Disegni dell'icona, combinabili con qualsiasi colore.
+const iconStyles = <(String, String)>[
+  ('coin', 'Moneta'),
+  ('wallet', 'Portafoglio'),
+  ('chart', 'Grafico'),
+  ('piggy', 'Salvadanaio'),
+];
+
+String iconStyleOf(String? id) => iconStyles.any((e) => e.$1 == id) ? id! : iconStyles.first.$1;
+
+/// File dell'icona per stile e colore (dentro gli asset dell'app).
+String iconAsset(String style, AppPalette pal) => 'assets/icon/themes/$style-${pal.id}.png';
+
 AppPalette paletteById(String? id) => palettes.firstWhere((p) => p.id == id, orElse: () => palettes.first);
 
 /// Palette in uso: la legge la scheda del saldo.
@@ -69,11 +82,11 @@ ThemeData buildTheme(AppPalette pal, Brightness b) {
 
 /// Cambia l'icona della finestra (e della barra delle applicazioni) su Linux.
 /// Sugli altri sistemi non fa nulla.
-Future<void> applyWindowIcon(AppPalette pal) async {
+Future<void> applyWindowIcon(AppPalette pal, String style) async {
   if (!Platform.isLinux) return;
   try {
     final dir = File(Platform.resolvedExecutable).parent.path;
-    final path = '$dir/data/flutter_assets/assets/icon/themes/${pal.id}.png';
+    final path = '$dir/data/flutter_assets/${iconAsset(style, pal)}';
     if (File(path).existsSync()) await const MethodChannel('budgetrun/window').invokeMethod('setIcon', path);
   } catch (_) {
     // L'icona resta quella predefinita.

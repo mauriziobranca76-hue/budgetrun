@@ -29,6 +29,8 @@ Future<void> main() async {
   await sync.start();
 }
 
+String _activeIconStyle = '';
+
 class BudgetRunApp extends StatelessWidget {
   const BudgetRunApp({super.key});
 
@@ -38,14 +40,19 @@ class BudgetRunApp extends StatelessWidget {
       stream: db.watchSetting('themePalette'),
       builder: (context, pSnap) => StreamBuilder<String?>(
         stream: db.watchSetting('themeMode'),
-        builder: (context, mSnap) {
-          final pal = paletteById(pSnap.data);
-          if (pal != activePalette) {
-            activePalette = pal;
-            applyWindowIcon(pal);
-          }
-          return _app(pal, themeModeOf(mSnap.data));
-        },
+        builder: (context, mSnap) => StreamBuilder<String?>(
+          stream: db.watchSetting('iconStyle'),
+          builder: (context, iSnap) {
+            final pal = paletteById(pSnap.data);
+            final style = iconStyleOf(iSnap.data);
+            if (pal != activePalette || style != _activeIconStyle) {
+              activePalette = pal;
+              _activeIconStyle = style;
+              applyWindowIcon(pal, style);
+            }
+            return _app(pal, themeModeOf(mSnap.data));
+          },
+        ),
       ),
     );
   }

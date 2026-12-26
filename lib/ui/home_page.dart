@@ -9,6 +9,7 @@ import '../main.dart';
 import 'app_theme.dart';
 import 'accounts_page.dart';
 import 'budget_page.dart';
+import 'search_page.dart';
 import 'settings_page.dart';
 import 'sync_page.dart';
 import 'tx_form.dart';
@@ -109,6 +110,11 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           IconButton(
+            tooltip: 'Cerca movimenti',
+            icon: const Icon(Icons.search),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchPage())),
+          ),
+          IconButton(
             tooltip: _calendar ? 'Vista elenco' : 'Vista calendario',
             icon: Icon(_calendar ? Icons.view_list : Icons.calendar_month),
             onPressed: () => setState(() => _calendar = !_calendar),
@@ -145,42 +151,70 @@ class _HomePageState extends State<HomePage> {
       // Su schermo largo stanno in un pannello a sinistra e i movimenti a destra.
       body: LayoutBuilder(
         builder: (context, box) {
-          final header = <Widget>[
-            _periodBar(period, startDay),
-            _accountChips(accounts, scope, lite),
-            _summaryCard(summary, accounts, scope, lite),
-            _confirmDueBar(visible),
-          ];
-          final list = ListView(
-            padding: const EdgeInsets.only(bottom: 96, top: 4),
-            children: [
-              if (_calendar)
-                ..._calendarSection(context, period, startDay, visible, names)
-              else ...[
-                if (visible.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: Text('Nessun movimento in questo periodo')),
-                  ),
-                for (final t in visible) _txTile(context, t, names, startDay, period),
-              ],
+          final listChildren = <Widget>[
+            if (_calendar)
+              ..._calendarSection(context, period, startDay, visible, names)
+            else ...[
+              if (visible.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text('Nessun movimento in questo periodo')),
+                ),
+              for (final t in visible) _txTile(context, t, names, startDay, period),
             ],
-          );
+          ];
           if (box.maxWidth >= 900) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 400, child: SingleChildScrollView(child: Column(children: header))),
+                SizedBox(
+                  width: 400,
+                  child: SingleChildScrollView(
+                    child: Column(children: [
+                      _periodBar(period, startDay),
+                      _accountChips(accounts, scope, lite),
+                      _summaryCard(summary, accounts, scope, lite),
+                      _confirmDueBar(visible),
+                    ]),
+                  ),
+                ),
                 Expanded(
                   child: Align(
                     alignment: Alignment.topCenter,
-                    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: list),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: ListView(padding: const EdgeInsets.only(bottom: 96, top: 4), children: listChildren),
+                    ),
                   ),
                 ),
               ],
             );
           }
-          return Column(children: [...header, Expanded(child: list)]);
+          // Telefono: periodo e conti restano fermi; la scheda del saldo si comprime scorrendo.
+          return Column(
+            children: [
+              _periodBar(period, startDay),
+              _accountChips(accounts, scope, lite),
+              Expanded(
+                child: CustomScrollView(
+                  slivers: [
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _SummaryHeader(
+                        maxH: _summaryExtent(summary) + 12,
+                        builder: (t) => _summaryCard(summary, accounts, scope, lite, t: t),
+                      ),
+                    ),
+                    SliverToBoxAdapter(child: _confirmDueBar(visible)),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(bottom: 96, top: 4),
+                      sliver: SliverList(delegate: SliverChildListDelegate(listChildren)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
         },
       ),
     );
@@ -334,7 +368,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _summaryCard(PeriodSummary s, List<Account> accounts, Set<String> scope, List<TxLite> lite) {
+  /// Altezza della scheda saldo aperta (serve alla versione che si comprime scorrendo).
+  double _summaryExtent(PeriodSummary s) =>
+      250 + (s.plannedExpenseCents != 0 || s.plannedIncomeCents != 0 ? 54 : 0) + (s.transferInCents != 0 || s.transferOutCents != 0 ? 26 : 0);
+
+  /// Scheda del saldo. Con [t] (0 = aperta, 1 = compressa) mostra la versione che si riduce al solo saldo.
+  Widget _summaryCard(PeriodSummary s, List<Account> accounts, Set<String> scope, List<TxLite> lite, {double? t}) {
     final good = s.isPositive;
     final shown = accounts.where((a) => scope.isEmpty || scope.contains(a.id));
     final balance = shown.fold<int>(0, (sum, a) => sum + accountBalance(a.id, a.initialCents, lite, asOf: DateTime.now()));
@@ -364,19 +403,7 @@ class _HomePageState extends State<HomePage> {
           ),
         );
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: balance < 0 ? const [Color(0xFF9F1239), Color(0xFFE11D48)] : [activePalette.gradientDark, activePalette.gradientLight],
-        ),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
-      ),
-      child: Column(
+    final expanded = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -435,7 +462,71 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ],
+      );
+
+    final compact = Row(
+      children: [
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(shown.length == 1 ? 'Saldo di ${shown.first.name}' : 'Saldo di tutti i conti',
+                  style: TextStyle(color: onHeroSoft, fontSize: 11)),
+              Text(formatCents(balance), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: onHero)),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: pillBg, borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(good ? Icons.trending_up : Icons.trending_down, color: onHero, size: 16),
+              const SizedBox(width: 4),
+              Text(formatCents(s.projectedNetCents), style: const TextStyle(color: onHero, fontWeight: FontWeight.w600, fontSize: 12)),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final p = t ?? 0.0;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      padding: EdgeInsets.symmetric(horizontal: 20 - 4 * p, vertical: t == null ? 20 : 20 - 8 * p),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: balance < 0 ? const [Color(0xFF9F1239), Color(0xFFE11D48)] : [activePalette.gradientDark, activePalette.gradientLight],
+        ),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 18, offset: const Offset(0, 8))],
       ),
+      child: t == null
+          ? expanded
+          : Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                // Aperta: sfuma e si sposta man mano che si scorre.
+                Opacity(
+                  opacity: (1 - p * 1.8).clamp(0.0, 1.0),
+                  child: IgnorePointer(
+                    ignoring: p > .4,
+                    child: OverflowBox(alignment: Alignment.topLeft, maxHeight: double.infinity, child: expanded),
+                  ),
+                ),
+                // Compressa: solo il saldo.
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: ((p - .45) * 2.2).clamp(0.0, 1.0),
+                    child: Align(alignment: Alignment.centerLeft, child: compact),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -618,4 +709,26 @@ class _HomePageState extends State<HomePage> {
       ),
     ];
   }
+}
+
+/// Intestazione fissa che si comprime scorrendo: da scheda piena a sola riga con il saldo.
+class _SummaryHeader extends SliverPersistentHeaderDelegate {
+  _SummaryHeader({required this.maxH, required this.builder});
+
+  final double maxH;
+  final Widget Function(double t) builder;
+  static const minH = 72.0;
+
+  @override
+  double get maxExtent => maxH;
+
+  @override
+  double get minExtent => minH;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
+      builder((shrinkOffset / (maxH - minH)).clamp(0.0, 1.0));
+
+  @override
+  bool shouldRebuild(covariant _SummaryHeader oldDelegate) => true;
 }
