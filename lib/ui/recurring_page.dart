@@ -1,0 +1,193 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/material.dart';
+
+import '../core/money.dart';
+import '../core/period.dart';
+import '../data/database.dart';
+import '../data/recurring.dart';
+import '../data/recurring_detect.dart';
+import '../data/seed.dart';
+import '../main.dart';
+
+/// Movimenti ricorrenti mensili (affitto, abbonamenti, stipendio…).
+class RecurringPage extends StatelessWidget {
+  const RecurringPage({super.key});
+
+  Future<void> _edit(BuildContext context, Recurring? r) async {
+    final accounts = await db.watchAccounts().first;
+    final cats = await db.watchCategories().first;
+    final startDay = await db.watchStartDay().first;
+    if (!context.mounted || accounts.isEmpty) return;
+
+    var kind = r?.kind ?? 'expense';
+    var accountId = r?.accountId ?? accounts.first.id;
+    String? categoryId = r?.categoryId;
+    var day = r?.dayOfMonth ?? 1;
+    final amount = TextEditingController(text: r == null ? '' : (r.amountCents / 100).toStringAsFixed(2).replaceAll('.', ','));
+    final note = TextEditingController(text: r?.note ?? '');
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setS) {
+          final catList = cats.where((c) => c.kind == kind).toList();
+          if (categoryId != null && !catList.any((c) => c.id == categoryId)) categoryId = null;
+          return AlertDialog(
+            title: Text(r == null ? 'Nuovo ricorrente' : 'Modifica ricorrente'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'expense', label: Text('Uscita')),
+                      ButtonSegment(value: 'income', label: Text('Entrata')),
+                    ],
+                    selected: {kind},
+                    onSelectionChanged: (s) => setS(() => kind = s.first),
+                  ),
+                  TextField(
+                    controller: amount,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Importo', suffixText: '€'),
+                  ),
+                  DropdownButtonFormField<String>(
+                    initialValue: accountId,
+                    decoration: const InputDecoration(labelText: 'Conto'),
+                    items: [for (final a in accounts) DropdownMenuItem(value: a.id, child: Text(a.name))],
+                    onChanged: (v) => setS(() => accountId = v!),
+                  ),
+                  DropdownButtonFormField<String?>(
+                    initialValue: categoryId,
+                    decoration: const InputDecoration(labelText: 'Categoria'),
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Nessuna')),
+                      for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+                    ],
+                    onChanged: (v) => setS(() => categoryId = v),
+                  ),
+                  DropdownButtonFormField<int>(
+                    initialValue: day,
+                    decoration: const InputDecoration(labelText: 'Giorno del mese'),
+                    items: [for (var i = 1; i <= 31; i++) DropdownMenuItem(value: i, child: Text('$i'))],
+                    onChanged: (v) => setS(() => day = v!),
+                  ),
+                  TextField(controller: note, decoration: const InputDecoration(labelText: 'Nota')),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annulla')),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Salva')),
+            ],
+          );
+        },
+      ),
+    );
+    final cents = parseCents(amount.text);
+    if (ok != true || cents == null || cents <= 0) return;
+    await db.upsertRecurring(RecurringsCompanion(
+      id: Value(r?.id ?? newId()),
+      kind: Value(kind),
+      accountId: Value(accountId),
+      categoryId: Value(categoryId),
+      amountCents: Value(cents),
+      dayOfMonth: Value(day),
+      note: Value(note.text.trim()),
+      // Un nuovo ricorrente parte dal periodo corrente; uno modificato mantiene il suo inizio.
+      fromPeriod: Value(r?.fromPeriod ?? Period.forDate(DateTime.now(), startDay: startDay).key),
+      updatedAt: Value(AppDatabase.now()),
+      deleted: const Value(false),
+    ));
+    await generateRecurrings(db);
+  }
+
+  /// Cerca tra i movimenti futuri quelli che si ripetono ogni mese e li trasforma in ricorrenti.
+  Future<void> _convert(BuildContext context) async {
+    final all = await db.watchTransactions().first;
+    final names = {for (final a in await db.watchAccounts().first) a.id: a.name};
+    final cands = detectRecurringCandidates(all, DateTime.now());
+    if (!context.mounted) return;
+    if (cands.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nessun movimento futuro ripetuto trovato.')));
+      return;
+    }
+    final chosen = {for (final c in cands) c.key};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setS) => AlertDialog(
+          title: const Text('Converti in ricorrenti'),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                const Text('Questi movimenti futuri si ripetono ogni mese. Convertiti, diventano ricorrenti e i singoli movimenti futuri vengono sostituiti.'),
+                for (final c in cands)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: chosen.contains(c.key),
+                    onChanged: (v) => setS(() => v! ? chosen.add(c.key) : chosen.remove(c.key)),
+                    title: Text(c.first.note.trim().isEmpty ? (names[c.first.accountId] ?? 'Movimento') : c.first.note.trim()),
+                    subtitle: Text('${names[c.first.accountId] ?? '?'} · giorno ${c.day} · ${c.txs.length} volte'),
+                    secondary: Text(formatCents(c.first.amountCents), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annulla')),
+            FilledButton(onPressed: chosen.isEmpty ? null : () => Navigator.pop(d, true), child: Text('Converti (${chosen.length})')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    await convertToRecurring(db, cands.where((c) => chosen.contains(c.key)));
+    await generateRecurrings(db);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Movimenti ricorrenti'),
+        actions: [
+          IconButton(
+            tooltip: 'Trova nei movimenti futuri',
+            icon: const Icon(Icons.auto_fix_high),
+            onPressed: () => _convert(context),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context, null), child: const Icon(Icons.add)),
+      body: StreamBuilder<List<Recurring>>(
+        stream: db.watchRecurrings(),
+        builder: (context, snap) {
+          final list = snap.data ?? const <Recurring>[];
+          if (list.isEmpty) {
+            return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('Nessun movimento ricorrente. Aggiungine uno con il pulsante +.')));
+          }
+          return ListView(
+            children: [
+              for (final r in list)
+                ListTile(
+                  leading: Icon(r.kind == 'income' ? Icons.south_west : Icons.north_east),
+                  title: Text(r.note.isEmpty ? 'Ricorrente' : r.note),
+                  subtitle: Text('Ogni mese il giorno ${r.dayOfMonth}'),
+                  trailing: Text(formatCents(r.amountCents), style: const TextStyle(fontWeight: FontWeight.w600)),
+                  onTap: () => _edit(context, r),
+                  onLongPress: () => db.deleteRecurring(r.id),
+                ),
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Tieni premuto per eliminare. I movimenti già generati restano.'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

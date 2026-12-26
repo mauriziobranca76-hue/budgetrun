@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+
+import '../data/database.dart';
+import '../data/seed.dart';
+import '../main.dart';
+import 'app_theme.dart';
+import 'import_page.dart';
+import 'recurring_page.dart';
+import 'sync_page.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Impostazioni')),
+      body: ListView(
+        children: [
+          StreamBuilder<int>(
+            stream: db.watchStartDay(),
+            initialData: AppDatabase.defaultStartDay,
+            builder: (context, snap) {
+              final day = snap.data!;
+              return ListTile(
+                leading: const Icon(Icons.event_repeat),
+                title: const Text('Giorno di inizio del mese'),
+                subtitle: Text(day == 1
+                    ? 'Mese di calendario (dal 1 alla fine del mese)'
+                    : 'Il mese di competenza inizia il giorno $day: le spese dal $day in poi vanno al mese successivo.'),
+                trailing: DropdownButton<int>(
+                  value: day,
+                  items: [for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('$d'))],
+                  onChanged: (v) {
+                    if (v != null) db.setStartDay(v);
+                  },
+                ),
+              );
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'Cambiando il giorno non vengono modificati i movimenti già salvati: '
+              'ognuno conserva il proprio mese di competenza.',
+            ),
+          ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text('Aspetto', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+          ),
+          StreamBuilder<String?>(
+            stream: db.watchSetting('themePalette'),
+            builder: (context, snap) {
+              final current = paletteById(snap.data);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 10,
+                  children: [
+                    for (final p in palettes)
+                      Tooltip(
+                        message: p.name,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => db.setSetting('themePalette', p.id),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(colors: [p.gradientDark, p.gradientLight]),
+                              border: Border.all(
+                                  color: p.id == current.id ? Theme.of(context).colorScheme.onSurface : Colors.transparent, width: 3),
+                            ),
+                            child: p.id == current.id ? const Icon(Icons.check, color: Colors.white) : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text('Il colore cambia l\'aspetto dell\'app e, su Linux, l\'icona della finestra.'),
+          ),
+          StreamBuilder<String?>(
+            stream: db.watchSetting('themeMode'),
+            builder: (context, snap) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'system', icon: Icon(Icons.brightness_auto), label: Text('Automatico')),
+                  ButtonSegment(value: 'light', icon: Icon(Icons.light_mode_outlined), label: Text('Chiaro')),
+                  ButtonSegment(value: 'dark', icon: Icon(Icons.dark_mode_outlined), label: Text('Scuro')),
+                ],
+                selected: {snap.data ?? 'system'},
+                onSelectionChanged: (v) => db.setSetting('themeMode', v.first),
+              ),
+            ),
+          ),
+          const Divider(),
+          StreamBuilder<List<Account>>(
+            stream: db.watchAccounts(),
+            builder: (context, accSnap) => StreamBuilder<String?>(
+              stream: db.watchDefaultAccount(),
+              builder: (context, defSnap) {
+                final accounts = accSnap.data ?? const <Account>[];
+                final def = accounts.any((a) => a.id == defSnap.data) ? defSnap.data : null;
+                return ListTile(
+                  leading: const Icon(Icons.account_balance),
+                  title: const Text('Conto predefinito'),
+                  subtitle: const Text('Si apre già selezionato nella pagina iniziale e nei nuovi movimenti'),
+                  trailing: DropdownButton<String?>(
+                    value: def,
+                    items: [
+                      const DropdownMenuItem<String?>(value: null, child: Text('Tutti i conti')),
+                      for (final a in accounts) DropdownMenuItem<String?>(value: a.id, child: Text(a.name)),
+                    ],
+                    onChanged: (v) => db.setDefaultAccount(v),
+                  ),
+                );
+              },
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.cloud_sync_outlined),
+            title: const Text('Sincronizzazione Google Drive'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SyncPage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.repeat),
+            title: const Text('Movimenti ricorrenti'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RecurringPage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.upload_file),
+            title: const Text('Importa da CSV'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ImportPage())),
+          ),
+          ListTile(
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('Categorie'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesPage())),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CategoriesPage extends StatelessWidget {
+  const CategoriesPage({super.key});
+
+  /// Nuova categoria, oppure modifica di [existing] (nome e tipo).
+  Future<void> _edit(BuildContext context, [Category? existing]) async {
+    final name = TextEditingController(text: existing?.name ?? '');
+    var kind = existing?.kind ?? 'expense';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, setS) => AlertDialog(
+          title: Text(existing == null ? 'Nuova categoria' : 'Modifica categoria'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Nome')),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'expense', label: Text('Uscita')),
+                  ButtonSegment(value: 'income', label: Text('Entrata')),
+                ],
+                selected: {kind},
+                onSelectionChanged: (s) => setS(() => kind = s.first),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annulla')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Salva')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || name.text.trim().isEmpty) return;
+    await db.upsertCategory(CategoriesCompanion.insert(
+        id: existing?.id ?? newId(), name: name.text.trim(), kind: kind, updatedAt: AppDatabase.now()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Categorie')),
+      floatingActionButton: FloatingActionButton(onPressed: () => _edit(context), child: const Icon(Icons.add)),
+      body: StreamBuilder<List<Category>>(
+        stream: db.watchCategories(),
+        builder: (context, snap) {
+          final cats = snap.data ?? const <Category>[];
+          Widget tile(Category c) => ListTile(
+                leading: Icon(c.kind == 'income' ? Icons.south_west : Icons.north_east),
+                title: Text(c.name),
+                onTap: () => _edit(context, c),
+                trailing: IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => db.deleteCategory(c.id),
+                ),
+              );
+          Widget header(String text, int n) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Text('$text ($n)', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.primary)),
+              );
+          final expenses = cats.where((c) => c.kind != 'income').toList();
+          final incomes = cats.where((c) => c.kind == 'income').toList();
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              header('Uscite', expenses.length),
+              for (final c in expenses) tile(c),
+              header('Entrate', incomes.length),
+              for (final c in incomes) tile(c),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
