@@ -1,17 +1,25 @@
-# budgetrun
+# BudgetRun
 
-A new Flutter project.
+App per il monitoraggio delle spese mensili, per PC (Linux) e Android, con sincronizzazione su Google Drive.
 
-## Getting Started
+- Mese di competenza personalizzabile (es. dal 26 al 25).
+- Più conti e giroconti, budget per categoria, report, movimenti ricorrenti, import CSV.
+- Database SQLite locale (Drift); sync riga per riga su Google Drive (`appDataFolder`, permesso `drive.appdata`).
 
-This project is a starting point for a Flutter application.
+## Configurazione locale (non versionata)
 
-A few resources to get you started if this is your first Flutter project:
+- `google-oauth.json`: ID client desktop (vedi `google-oauth.example.json`).
+- `android/key.properties` + `~/Android/budgetrun-release.jks`: firma dell'APK di rilascio.
+- `google-oauth.local.properties`: promemoria degli ID client Google Cloud (desktop, Android rilascio/debug).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Comandi
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # dopo modifiche a lib/data/database.dart
+flutter test
+flutter run -d linux --dart-define-from-file=google-oauth.json
+flutter build apk --release --dart-define-from-file=google-oauth.json
+```
+
+Pagine pubbliche per Google (home e privacy): cartella `docs/` su GitHub Pages.

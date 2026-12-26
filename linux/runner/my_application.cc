@@ -1,5 +1,7 @@
 #include "my_application.h"
 
+#include <string.h>
+
 #include <flutter_linux/flutter_linux.h>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -10,6 +12,26 @@ struct _MyApplication {
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// Dart può cambiare l'icona della finestra (tema scelto nelle impostazioni).
+static void window_channel_cb(FlMethodChannel* channel, FlMethodCall* call,
+                              gpointer user_data) {
+  GtkWindow* window = GTK_WINDOW(user_data);
+  g_autoptr(FlMethodResponse) response = NULL;
+  if (strcmp(fl_method_call_get_name(call), "setIcon") == 0) {
+    FlValue* args = fl_method_call_get_args(call);
+    if (fl_value_get_type(args) == FL_VALUE_TYPE_STRING) {
+      gtk_window_set_icon_from_file(window, fl_value_get_string(args), NULL);
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(NULL));
+    } else {
+      response = FL_METHOD_RESPONSE(
+          fl_method_error_response_new("bad-args", "Percorso atteso", NULL));
+    }
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, NULL);
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -35,6 +57,20 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_title(window, "BudgetRun");
 
+  // Icona della finestra e della barra delle applicazioni: dal tema (se installata dal .deb)
+  // oppure dal file accanto all'eseguibile (anche avviando il bundle a mano).
+  gtk_window_set_icon_name(window, "budgetrun");
+  {
+    g_autofree gchar* exe = g_file_read_link("/proc/self/exe", NULL);
+    if (exe != NULL) {
+      g_autofree gchar* dir = g_path_get_dirname(exe);
+      g_autofree gchar* icon = g_build_filename(dir, "data", "budgetrun.png", NULL);
+      if (g_file_test(icon, G_FILE_TEST_EXISTS)) {
+        gtk_window_set_icon_from_file(window, icon, NULL);
+      }
+    }
+  }
+
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
@@ -55,6 +91,15 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  {
+    g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+    FlMethodChannel* channel = fl_method_channel_new(
+        fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+        "budgetrun/window", FL_METHOD_CODEC(codec));
+    fl_method_channel_set_method_call_handler(channel, window_channel_cb,
+                                              g_object_ref(window), g_object_unref);
+  }
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

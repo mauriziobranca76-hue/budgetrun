@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=BudgetRun
+GenericName=Gestione spese
+Comment=Spese mensili, conti, budget e sincronizzazione con Google Drive
+Exec=/usr/bin/budgetrun
+Icon=budgetrun
+Terminal=false
+Categories=Office;Finance;
+Keywords=spese;budget;conti;denaro;money;
+StartupWMClass=it.branca.budgetrun
