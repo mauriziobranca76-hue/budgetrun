@@ -14,7 +14,7 @@ PKG="$OUT/budgetrun_${VERSION}_amd64"
 flutter build linux --release --dart-define-from-file=google-oauth.json
 
 rm -rf "$PKG"
-mkdir -p "$PKG/DEBIAN" "$PKG/opt/budgetrun" "$PKG/usr/bin" "$PKG/usr/share/applications"
+mkdir -p "$PKG/DEBIAN" "$PKG/opt/budgetrun" "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/pixmaps"
 cp -r build/linux/x64/release/bundle/. "$PKG/opt/budgetrun/"
 ln -s /opt/budgetrun/budgetrun "$PKG/usr/bin/budgetrun"
 cp packaging/debian/it.branca.budgetrun.desktop "$PKG/usr/share/applications/"
@@ -22,6 +22,8 @@ for n in 16 24 32 48 64 128 256 512; do
   mkdir -p "$PKG/usr/share/icons/hicolor/${n}x${n}/apps"
   cp "assets/icon/icon-$n.png" "$PKG/usr/share/icons/hicolor/${n}x${n}/apps/budgetrun.png"
 done
+
+cp assets/icon/icon-128.png "$PKG/usr/share/pixmaps/budgetrun.png"
 
 SIZE_KB="$(du -sk "$PKG" | cut -f1)"
 cat > "$PKG/DEBIAN/control" <<CTRL
