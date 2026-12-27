@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_card">#F6F4EF</color>
+    <color name="widget_title">#2B2F33</color>
+    <color name="widget_expense_bg">#FBE3E1</color>
+    <color name="widget_expense_fg">#B3261E</color>
+    <color name="widget_income_bg">#D9F0E4</color>
+    <color name="widget_income_fg">#1B6B47</color>
+</resources>
