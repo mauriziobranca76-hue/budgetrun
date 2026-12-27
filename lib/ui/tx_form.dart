@@ -12,11 +12,17 @@ import 'app_icons.dart';
 import 'category_icons.dart';
 
 class TxForm extends StatefulWidget {
-  const TxForm({super.key, required this.startDay, required this.defaultPeriod, this.existing, this.initialDate});
+  const TxForm({super.key, required this.startDay, required this.defaultPeriod, this.existing, this.initialDate, this.initialKind, this.onSaved});
 
   final int startDay;
   final Period defaultPeriod;
   final Transaction? existing;
+
+  /// Tipo proposto per un nuovo movimento (es. dal widget del telefono).
+  final TxKind? initialKind;
+
+  /// Chiamata dopo il salvataggio (il widget la usa per tornare alla schermata di prima).
+  final VoidCallback? onSaved;
 
   /// Data proposta per un nuovo movimento (es. il giorno toccato nel calendario).
   final DateTime? initialDate;
@@ -60,7 +66,7 @@ class _TxFormState extends State<TxForm> {
       final auto = Period.forDate(t.date, startDay: widget.startDay);
       if (t.period != auto.key) _manualPeriod = Period.parse(t.period);
     } else {
-      _kind = TxKind.expense;
+      _kind = widget.initialKind ?? TxKind.expense;
       // Nuovo movimento: se si guarda un periodo diverso da quello odierno, la data
       // proposta cade dentro quel periodo.
       final today = DateTime.now();
@@ -141,6 +147,7 @@ class _TxFormState extends State<TxForm> {
       planned: Value(_planned),
       deleted: const Value(false),
     ));
+    widget.onSaved?.call();
     if (mounted) Navigator.pop(context);
   }
 

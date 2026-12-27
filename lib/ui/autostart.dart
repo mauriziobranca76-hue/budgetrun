@@ -24,13 +24,7 @@ class Autostart {
 
   bool get enabled => _file.existsSync();
 
-  Future<void> set(bool on) async {
-    if (!on) {
-      if (_file.existsSync()) await _file.delete();
-      return;
-    }
-    await _file.parent.create(recursive: true);
-    await _file.writeAsString('''[Desktop Entry]
+  String get _content => '''[Desktop Entry]
 Type=Application
 Name=BudgetRun
 Comment=Spese mensili e sincronizzazione con Google Drive
@@ -38,6 +32,21 @@ Exec=$_exe --minimized
 Icon=budgetrun
 Terminal=false
 X-GNOME-Autostart-enabled=true
-''');
+''';
+
+  Future<void> set(bool on) async {
+    if (!on) {
+      if (_file.existsSync()) await _file.delete();
+      return;
+    }
+    await _file.parent.create(recursive: true);
+    await _file.writeAsString(_content);
+  }
+
+  /// Se l'avvio automatico è attivo ma il file è di una versione vecchia (senza
+  /// `--minimized`, o con un percorso cambiato), lo riscrive: così l'app parte ridotta a icona.
+  Future<void> repair() async {
+    if (!enabled) return;
+    if (_file.readAsStringSync() != _content) await _file.writeAsString(_content);
   }
 }

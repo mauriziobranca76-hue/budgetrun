@@ -12,6 +12,8 @@ import 'sync/drive_auth.dart';
 import 'sync/sync_service.dart';
 import 'ui/app_theme.dart';
 import 'ui/home_page.dart';
+import 'ui/autostart.dart';
+import 'ui/quick_add.dart';
 import 'ui/tray.dart';
 import 'update/update_state.dart';
 import 'ui/app_icons.dart';
@@ -33,6 +35,8 @@ Future<void> main(List<String> args) async {
   Timer.periodic(const Duration(hours: 1), (_) => generateRecurrings(db));
   runApp(const BudgetRunApp());
   unawaited(_startTray(args));
+  if (Autostart.supported) unawaited(Autostart().repair());
+  unawaited(QuickAdd.start());
   updates.loadVersion();
   // Controllo aggiornamenti a metà strada dall'avvio, senza rallentare l'apertura.
   unawaited(Future<void>.delayed(const Duration(seconds: 6), () => updates.checkAndDownload(auto: true)));
@@ -106,6 +110,7 @@ class BudgetRunApp extends StatelessWidget {
 
   Widget _app(AppPalette pal, ThemeMode mode) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'BudgetRun',
       debugShowCheckedModeBanner: false,
       themeMode: mode,
