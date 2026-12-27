@@ -7,12 +7,21 @@ import '../data/database.dart';
 import '../main.dart';
 import 'app_icons.dart';
 import 'category_icons.dart';
+import 'pie_chart.dart';
 
 /// Budget mensile per categoria e report delle spese del periodo.
 class BudgetPage extends StatefulWidget {
-  const BudgetPage({super.key, required this.period, required this.startDay});
+  const BudgetPage({
+    super.key,
+    required this.period,
+    required this.startDay,
+    this.accountId,
+  });
 
   final Period period;
+
+  /// Conto da mostrare all'apertura (quello scelto nella Home); null = tutti, sommati.
+  final String? accountId;
   final int startDay;
 
   @override
@@ -21,9 +30,14 @@ class BudgetPage extends StatefulWidget {
 
 class _BudgetPageState extends State<BudgetPage> {
   late Period _period = widget.period;
+  late String? _accountId = widget.accountId;
 
   Future<void> _editBudget(Category c, Budget? b) async {
-    final ctrl = TextEditingController(text: b == null ? '' : (b.amountCents / 100).toStringAsFixed(2).replaceAll('.', ','));
+    final ctrl = TextEditingController(
+      text: b == null
+          ? ''
+          : (b.amountCents / 100).toStringAsFixed(2).replaceAll('.', ','),
+    );
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -32,11 +46,20 @@ class _BudgetPageState extends State<BudgetPage> {
           controller: ctrl,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(suffixText: '€', hintText: 'Vuoto = nessun budget'),
+          decoration: const InputDecoration(
+            suffixText: '€',
+            hintText: 'Vuoto = nessun budget',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annulla')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Salva')),
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Salva'),
+          ),
         ],
       ),
     );
@@ -45,19 +68,27 @@ class _BudgetPageState extends State<BudgetPage> {
     final id = 'budget:${c.id}'; // un solo budget per categoria, uguale su ogni dispositivo
     if (cents == null || cents <= 0) {
       if (b != null) {
-        await db.upsertBudget(BudgetsCompanion(
-            id: Value(id), categoryId: Value(c.id), amountCents: Value(b.amountCents),
-            deleted: const Value(true), updatedAt: Value(AppDatabase.now())));
+        await db.upsertBudget(
+          BudgetsCompanion(
+            id: Value(id),
+            categoryId: Value(c.id),
+            amountCents: Value(b.amountCents),
+            deleted: const Value(true),
+            updatedAt: Value(AppDatabase.now()),
+          ),
+        );
       }
       return;
     }
-    await db.upsertBudget(BudgetsCompanion(
-      id: Value(id),
-      categoryId: Value(c.id),
-      amountCents: Value(cents),
-      deleted: const Value(false),
-      updatedAt: Value(AppDatabase.now()),
-    ));
+    await db.upsertBudget(
+      BudgetsCompanion(
+        id: Value(id),
+        categoryId: Value(c.id),
+        amountCents: Value(cents),
+        deleted: const Value(false),
+        updatedAt: Value(AppDatabase.now()),
+      ),
+    );
   }
 
   @override
@@ -69,61 +100,190 @@ class _BudgetPageState extends State<BudgetPage> {
         stream: db.watchCategories(),
         builder: (context, cs) => StreamBuilder<List<Budget>>(
           stream: db.watchBudgets(),
-          builder: (context, bs) => StreamBuilder<List<Transaction>>(
-            stream: db.watchTransactions(),
-            builder: (context, ts) {
-              final cats = cs.data ?? const <Category>[];
-              final budgets = {for (final b in bs.data ?? const <Budget>[]) b.categoryId: b};
-              final txs = (ts.data ?? const <Transaction>[]).where((t) => t.period == _period.key && !t.planned).toList();
+          builder: (context, bs) => StreamBuilder<List<Account>>(
+            stream: db.watchAccounts(),
+            builder: (context, accs) => StreamBuilder<List<Transaction>>(
+              stream: db.watchTransactions(),
+              builder: (context, ts) {
+                final accounts = accs.data ?? const <Account>[];
+                if (_accountId != null &&
+                    !accounts.any((a) => a.id == _accountId) &&
+                    accounts.isNotEmpty)
+                  _accountId = null;
+                final cats = cs.data ?? const <Category>[];
+                final budgets = {
+                  for (final b in bs.data ?? const <Budget>[]) b.categoryId: b,
+                };
+                final txs = (ts.data ?? const <Transaction>[])
+                    .where(
+                      (t) =>
+                          t.period == _period.key &&
+                          !t.planned &&
+                          (_accountId == null || t.accountId == _accountId),
+                    )
+                    .toList();
 
-              int sum(String kind, String? catId) =>
-                  txs.where((t) => t.kind == kind && t.categoryId == catId).fold(0, (s, t) => s + t.amountCents);
+                int sum(String kind, String? catId) => txs
+                    .where((t) => t.kind == kind && t.categoryId == catId)
+                    .fold(0, (s, t) => s + t.amountCents);
 
-              final expCats = cats.where((c) => c.kind == 'expense').toList();
-              final incCats = cats.where((c) => c.kind == 'income').toList();
-              final uncategorizedExp = sum('expense', null);
-              final totalExp = txs.where((t) => t.kind == 'expense').fold(0, (s, t) => s + t.amountCents);
-              final totalBudget = expCats.fold(0, (s, c) => s + (budgets[c.id]?.amountCents ?? 0));
+                final expCats = cats.where((c) => c.kind == 'expense').toList();
+                final incCats = cats.where((c) => c.kind == 'income').toList();
+                final uncategorizedExp = sum('expense', null);
+                final totalExp = txs
+                    .where((t) => t.kind == 'expense')
+                    .fold(0, (s, t) => s + t.amountCents);
+                final totalBudget = expCats.fold(
+                  0,
+                  (s, c) => s + (budgets[c.id]?.amountCents ?? 0),
+                );
 
-              return ListView(
-                padding: const EdgeInsets.only(bottom: 32),
-                children: [
-                  Row(
-                    children: [
-                      IconButton(icon: Icon(ic(Icons.chevron_left)), onPressed: () => setState(() => _period = _period.previous)),
-                      Expanded(
-                        child: Text('${monthNames[_period.month - 1]} ${_period.year}',
-                            textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+                final slices = [
+                  for (final c in expCats)
+                    if (sum('expense', c.id) > 0)
+                      PieSlice(
+                        c.name,
+                        sum('expense', c.id),
+                        categoryColor(c) ?? scheme.primary,
                       ),
-                      IconButton(icon: Icon(ic(Icons.chevron_right)), onPressed: () => setState(() => _period = _period.next)),
-                    ],
-                  ),
-                  ListTile(
-                    title: const Text('Totale uscite'),
-                    subtitle: totalBudget > 0 ? Text('Budget complessivo ${formatCents(totalBudget)}') : null,
-                    trailing: Text(formatCents(totalExp),
-                        style: TextStyle(fontWeight: FontWeight.bold, color: totalBudget > 0 && totalExp > totalBudget ? scheme.error : null)),
-                  ),
-                  const Divider(),
-                  const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text('Uscite per categoria')),
-                  for (final c in expCats) _row(c, sum('expense', c.id), budgets[c.id], scheme),
                   if (uncategorizedExp > 0)
-                    ListTile(title: const Text('Senza categoria'), trailing: Text(formatCents(uncategorizedExp))),
-                  const Divider(),
-                  const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text('Entrate per categoria')),
-                  for (final c in incCats)
-                    if (sum('income', c.id) > 0)
+                    PieSlice(
+                      'Senza categoria',
+                      uncategorizedExp,
+                      scheme.outline,
+                    ),
+                ]..sort((a, b) => b.cents.compareTo(a.cents));
+                // Le categorie minori finiscono in "Altre" per non affollare il grafico.
+                final shown = slices.length > 7
+                    ? [
+                        ...slices.take(6),
+                        PieSlice(
+                          'Altre',
+                          slices.skip(6).fold(0, (x, e) => x + e.cents),
+                          scheme.outlineVariant,
+                        ),
+                      ]
+                    : slices;
+
+                return ListView(
+                  padding: const EdgeInsets.only(bottom: 32),
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: Icon(ic(Icons.chevron_left)),
+                          onPressed: () =>
+                              setState(() => _period = _period.previous),
+                        ),
+                        Expanded(
+                          child: Text(
+                            '${monthNames[_period.month - 1]} ${_period.year}',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(ic(Icons.chevron_right)),
+                          onPressed: () =>
+                              setState(() => _period = _period.next),
+                        ),
+                      ],
+                    ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: const Text('Tutti'),
+                              selected: _accountId == null,
+                              onSelected: (_) =>
+                                  setState(() => _accountId = null),
+                            ),
+                          ),
+                          for (final a in accounts)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: FilterChip(
+                                label: Text(a.name),
+                                selected: _accountId == a.id,
+                                onSelected: (on) => setState(
+                                  () => _accountId = on ? a.id : null,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    ListTile(
+                      title: const Text('Totale uscite'),
+                      subtitle: totalBudget > 0
+                          ? Text(
+                              'Budget complessivo ${formatCents(totalBudget)}',
+                            )
+                          : null,
+                      trailing: Text(
+                        formatCents(totalExp),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: totalBudget > 0 && totalExp > totalBudget
+                              ? scheme.error
+                              : null,
+                        ),
+                      ),
+                    ),
+                    const Divider(),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Text('Uscite per categoria'),
+                    ),
+                    for (final c in expCats)
+                      _row(c, sum('expense', c.id), budgets[c.id], scheme),
+                    if (uncategorizedExp > 0)
                       ListTile(
-                        leading: CircleAvatar(
-                            backgroundColor: (categoryColor(c) ?? scheme.primary).withValues(alpha: .14),
-                            child: categoryGlyph(c, color: categoryColor(c) ?? scheme.primary)),
-                        title: Text(c.name),
-                        trailing: Text(formatCents(sum('income', c.id)))),
-                  if (sum('income', null) > 0)
-                    ListTile(title: const Text('Senza categoria'), trailing: Text(formatCents(sum('income', null)))),
-                ],
-              );
-            },
+                        title: const Text('Senza categoria'),
+                        trailing: Text(formatCents(uncategorizedExp)),
+                      ),
+                    const Divider(),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Text('Entrate per categoria'),
+                    ),
+                    for (final c in incCats)
+                      if (sum('income', c.id) > 0)
+                        ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor:
+                                (categoryColor(c) ?? scheme.primary).withValues(
+                                  alpha: .14,
+                                ),
+                            child: categoryGlyph(
+                              c,
+                              color: categoryColor(c) ?? scheme.primary,
+                            ),
+                          ),
+                          title: Text(c.name),
+                          trailing: Text(formatCents(sum('income', c.id))),
+                        ),
+                    if (sum('income', null) > 0)
+                      ListTile(
+                        title: const Text('Senza categoria'),
+                        trailing: Text(formatCents(sum('income', null))),
+                      ),
+                    if (shown.isNotEmpty) ...[
+                      const Divider(),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: Text('Dove vanno le spese'),
+                      ),
+                      SpendingPie(slices: shown, format: formatCents),
+                    ],
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -135,7 +295,10 @@ class _BudgetPageState extends State<BudgetPage> {
     final over = budget > 0 && spent > budget;
     final cc = categoryColor(c) ?? scheme.primary;
     return ListTile(
-      leading: CircleAvatar(backgroundColor: cc.withValues(alpha: .14), child: categoryGlyph(c, color: cc)),
+      leading: CircleAvatar(
+        backgroundColor: cc.withValues(alpha: .14),
+        child: categoryGlyph(c, color: cc),
+      ),
       title: Text(c.name),
       subtitle: budget > 0
           ? Padding(
@@ -148,8 +311,13 @@ class _BudgetPageState extends State<BudgetPage> {
             )
           : const Text('Tocca per impostare un budget'),
       trailing: Text(
-        budget > 0 ? '${formatCents(spent)} / ${formatCents(budget)}' : formatCents(spent),
-        style: TextStyle(color: over ? scheme.error : null, fontWeight: FontWeight.w600),
+        budget > 0
+            ? '${formatCents(spent)} / ${formatCents(budget)}'
+            : formatCents(spent),
+        style: TextStyle(
+          color: over ? scheme.error : null,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       onTap: () => _editBudget(c, b),
     );

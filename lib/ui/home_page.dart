@@ -168,7 +168,11 @@ class _HomePageState extends State<HomePage> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => BudgetPage(period: period, startDay: startDay),
+                builder: (_) => BudgetPage(
+                  period: period,
+                  startDay: startDay,
+                  accountId: _selected.length == 1 ? _selected.first : null,
+                ),
               ),
             ),
           ),
