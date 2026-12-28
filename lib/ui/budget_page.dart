@@ -161,6 +161,27 @@ class _BudgetPageState extends State<BudgetPage> {
                     )
                     .fold(0, (s, t) => s + t.amountCents);
                 final int income = totalInc + plannedInc;
+                int plannedIncOf(String? catId) =>
+                    (ts.data ?? const <Transaction>[])
+                        .where(
+                          (t) =>
+                              t.period == _period.key &&
+                              t.planned &&
+                              t.kind == 'income' &&
+                              t.categoryId == catId &&
+                              (_accountId == null || t.accountId == _accountId),
+                        )
+                        .fold(0, (s, t) => s + t.amountCents);
+                // Entrate di una categoria: confermate + previste.
+                int incomeOf(String? catId) =>
+                    sum('income', catId) + plannedIncOf(catId);
+                Widget? plannedNote(String? catId) {
+                  final p = plannedIncOf(catId);
+                  return p > 0
+                      ? Text('di cui previste ${formatCents(p)}')
+                      : null;
+                }
+
                 final int diff = income - totalExp - plannedExp - setAside;
                 final totalBudget = expCats.fold(
                   0,
@@ -309,7 +330,7 @@ class _BudgetPageState extends State<BudgetPage> {
                             child: Text('Entrate per categoria'),
                           ),
                           for (final c in incCats)
-                            if (sum('income', c.id) > 0)
+                            if (incomeOf(c.id) > 0)
                               ListTile(
                                 leading: CircleAvatar(
                                   backgroundColor:
@@ -321,14 +342,14 @@ class _BudgetPageState extends State<BudgetPage> {
                                   ),
                                 ),
                                 title: Text(c.name),
-                                trailing: Text(
-                                  formatCents(sum('income', c.id)),
-                                ),
+                                subtitle: plannedNote(c.id),
+                                trailing: Text(formatCents(incomeOf(c.id))),
                               ),
-                          if (sum('income', null) > 0)
+                          if (incomeOf(null) > 0)
                             ListTile(
                               title: const Text('Senza categoria'),
-                              trailing: Text(formatCents(sum('income', null))),
+                              subtitle: plannedNote(null),
+                              trailing: Text(formatCents(incomeOf(null))),
                             ),
                         ],
                       ),
