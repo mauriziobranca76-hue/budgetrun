@@ -70,6 +70,9 @@ class Transactions extends Table {
   /// Se true, la conferma automatica dei ricorrenti lo salta (l'hai riportato a previsto tu).
   BoolColumn get holdPlanned => boolean().withDefault(const Constant(false))();
 
+  /// Giroconto "messo da parte" (risparmio/investimento): nel report non conta come spesa.
+  BoolColumn get saving => boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -100,6 +103,9 @@ class Recurrings extends Table {
   IntColumn get dayOfMonth => integer()();
   TextColumn get note => text().withDefault(const Constant(''))();
 
+  /// Giroconto "messo da parte" (copiato sui movimenti generati).
+  BoolColumn get saving => boolean().withDefault(const Constant(false))();
+
   /// Primo periodo ("2027-01") da cui generare.
   TextColumn get fromPeriod => text()();
   IntColumn get updatedAt => integer()();
@@ -127,7 +133,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -138,6 +144,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.addColumn(categories, categories.icon);
         await m.addColumn(categories, categories.color);
+      }
+      if (from < 6) {
+        await m.addColumn(transactions, transactions.saving);
+        // Prima della v2 la tabella dei ricorrenti non esisteva: viene creata già completa.
+        if (from >= 2) await m.addColumn(recurrings, recurrings.saving);
       }
       if (from < 3) {
         await m.addColumn(transactions, transactions.planned);

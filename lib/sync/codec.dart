@@ -22,6 +22,7 @@ Snapshot decodeSnapshot(List<int> bytes) {
               'planned': false,
               'holdPlanned': false,
             },
+            if (k == 'transactions' || k == 'recurrings') 'saving': false,
             ...Map<String, dynamic>.from(r as Map),
           },
       ],

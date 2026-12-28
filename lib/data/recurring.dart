@@ -48,6 +48,7 @@ Future<void> refreshRecurringInstances(AppDatabase db, String recId) async {
         categoryId: Value(r.categoryId),
         amountCents: Value(r.amountCents),
         note: Value(r.note),
+        saving: Value(r.saving),
         date: Value(date),
         period: Value(Period.forDate(date, startDay: startDay).key),
         updatedAt: Value(AppDatabase.now()),
@@ -117,6 +118,7 @@ Future<int> generateRecurrings(
           // Se lo slittamento porta nel periodo successivo (domenica a fine periodo), segue la data.
           period: Period.forDate(date, startDay: startDay).key,
           note: Value(r.note),
+          saving: Value(r.saving),
           // Previsto finché la data non arriva; poi lo confermiamo noi (vedi sotto).
           planned: Value(date.isAfter(endOfToday)),
           updatedAt: AppDatabase.now(),

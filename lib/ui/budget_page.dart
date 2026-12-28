@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 
@@ -7,7 +5,6 @@ import '../core/money.dart';
 import '../core/period.dart';
 import '../data/database.dart';
 import '../main.dart';
-import 'accounts_page.dart';
 import 'app_icons.dart';
 import 'category_icons.dart';
 import 'pie_chart.dart';
@@ -34,22 +31,6 @@ class BudgetPage extends StatefulWidget {
 class _BudgetPageState extends State<BudgetPage> {
   late Period _period = widget.period;
   late String? _accountId = widget.accountId;
-  Set<String> _savings = {};
-  StreamSubscription<String?>? _savingsSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _savingsSub = db.watchSetting('savingsAccounts').listen((v) {
-      if (mounted) setState(() => _savings = parseSavingsIds(v));
-    });
-  }
-
-  @override
-  void dispose() {
-    _savingsSub?.cancel();
-    super.dispose();
-  }
 
   Future<void> _editBudget(Category c, Budget? b) async {
     final ctrl = TextEditingController(
@@ -152,18 +133,10 @@ class _BudgetPageState extends State<BudgetPage> {
                 final totalInc = txs
                     .where((t) => t.kind == 'income')
                     .fold(0, (s, t) => s + t.amountCents);
-                // Messo da parte: giroconti da un conto normale a uno di risparmio/investimento
-                // (al netto di quelli in senso inverso). Tra due conti di risparmio non conta.
+                // Messo da parte: giroconti segnati come risparmio/investimento.
                 final setAside = txs
-                    .where((t) => t.kind == 'transfer' && t.toAccountId != null)
-                    .fold(0, (s, t) {
-                      final to = _savings.contains(t.toAccountId);
-                      final from = _savings.contains(t.accountId);
-                      return s +
-                          (to && !from
-                              ? t.amountCents
-                              : (from && !to ? -t.amountCents : 0));
-                    });
+                    .where((t) => t.kind == 'transfer' && t.saving)
+                    .fold(0, (s, t) => s + t.amountCents);
                 final totalExp = txs
                     .where((t) => t.kind == 'expense')
                     .fold(0, (s, t) => s + t.amountCents);
@@ -271,7 +244,7 @@ class _BudgetPageState extends State<BudgetPage> {
                                 ? 'su ${formatCents(totalBudget)}'
                                 : null,
                           ),
-                          if (_savings.isNotEmpty || setAside != 0)
+                          if (setAside != 0)
                             _stat(
                               'Messo da parte',
                               formatCents(setAside),

@@ -44,6 +44,7 @@ class _TxFormState extends State<TxForm> {
   late DateTime _date;
   Period? _manualPeriod; // null = calcolato dalla data
   bool _planned = false, _plannedTouched = false;
+  bool _saving = false; // giroconto messo da parte (risparmio/investimento)
 
   static bool _isFuture(DateTime d) {
     final n = DateTime.now();
@@ -68,6 +69,7 @@ class _TxFormState extends State<TxForm> {
       _date = t.date;
       _planned = t.planned;
       _plannedTouched = true;
+      _saving = t.saving;
       _accountId = t.accountId;
       _toAccountId = t.toAccountId;
       _categoryId = t.categoryId;
@@ -162,6 +164,7 @@ class _TxFormState extends State<TxForm> {
         note: Value(_note.text.trim()),
         updatedAt: Value(AppDatabase.now()),
         planned: Value(_planned),
+        saving: Value(isTransfer && _saving),
         deleted: const Value(false),
       ),
     );
@@ -274,6 +277,15 @@ class _TxFormState extends State<TxForm> {
                   DropdownMenuItem(value: a.id, child: Text(a.name)),
               ],
               onChanged: (v) => setState(() => _toAccountId = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Messo da parte'),
+              subtitle: const Text(
+                'Risparmio o investimento: nel report non conta come spesa',
+              ),
+              value: _saving,
+              onChanged: (v) => setState(() => _saving = v),
             ),
           ] else ...[
             const SizedBox(height: 12),

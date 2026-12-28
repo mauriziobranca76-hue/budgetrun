@@ -25,6 +25,7 @@ Transaction tx(
   deleted: false,
   planned: planned,
   holdPlanned: false,
+  saving: false,
 );
 
 void main() {

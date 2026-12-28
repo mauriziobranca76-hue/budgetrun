@@ -24,6 +24,7 @@ class RecurringPage extends StatelessWidget {
     var kind = r?.kind ?? 'expense';
     var accountId = r?.accountId ?? accounts.first.id;
     String? toAccountId = r?.toAccountId;
+    var saving = r?.saving ?? false;
     String? categoryId = r?.categoryId;
     var day = r?.dayOfMonth ?? 1;
     final amount = TextEditingController(
@@ -135,7 +136,18 @@ class RecurringPage extends StatelessWidget {
                         ],
                         onChanged: (v) => setS(() => categoryId = v),
                       ),
-                    gap,
+                    if (isTransfer)
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Messo da parte'),
+                        subtitle: const Text(
+                          'Risparmio o investimento: nel report non conta come spesa',
+                        ),
+                        value: saving,
+                        onChanged: (v) => setS(() => saving = v),
+                      )
+                    else
+                      gap,
                     DropdownButtonFormField<int>(
                       initialValue: day,
                       isExpanded: true,
@@ -197,6 +209,7 @@ class RecurringPage extends StatelessWidget {
         categoryId: Value(kind == 'transfer' ? null : categoryId),
         amountCents: Value(cents),
         dayOfMonth: Value(day),
+        saving: Value(kind == 'transfer' && saving),
         note: Value(note.text.trim()),
         // Un nuovo ricorrente parte dal periodo corrente; uno modificato mantiene il suo inizio.
         fromPeriod: Value(

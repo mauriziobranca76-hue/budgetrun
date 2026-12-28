@@ -1066,6 +1066,19 @@ class $TransactionsTable extends Transactions
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _savingMeta = const VerificationMeta('saving');
+  @override
+  late final GeneratedColumn<bool> saving = GeneratedColumn<bool>(
+    'saving',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("saving" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1081,6 +1094,7 @@ class $TransactionsTable extends Transactions
     deleted,
     planned,
     holdPlanned,
+    saving,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1192,6 +1206,12 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('saving')) {
+      context.handle(
+        _savingMeta,
+        saving.isAcceptableOrUnknown(data['saving']!, _savingMeta),
+      );
+    }
     return context;
   }
 
@@ -1253,6 +1273,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.bool,
         data['${effectivePrefix}hold_planned'],
       )!,
+      saving: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}saving'],
+      )!,
     );
   }
 
@@ -1290,6 +1314,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
 
   /// Se true, la conferma automatica dei ricorrenti lo salta (l'hai riportato a previsto tu).
   final bool holdPlanned;
+
+  /// Giroconto "messo da parte" (risparmio/investimento): nel report non conta come spesa.
+  final bool saving;
   const Transaction({
     required this.id,
     required this.kind,
@@ -1304,6 +1331,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.deleted,
     required this.planned,
     required this.holdPlanned,
+    required this.saving,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1325,6 +1353,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     map['deleted'] = Variable<bool>(deleted);
     map['planned'] = Variable<bool>(planned);
     map['hold_planned'] = Variable<bool>(holdPlanned);
+    map['saving'] = Variable<bool>(saving);
     return map;
   }
 
@@ -1347,6 +1376,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       deleted: Value(deleted),
       planned: Value(planned),
       holdPlanned: Value(holdPlanned),
+      saving: Value(saving),
     );
   }
 
@@ -1369,6 +1399,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       deleted: serializer.fromJson<bool>(json['deleted']),
       planned: serializer.fromJson<bool>(json['planned']),
       holdPlanned: serializer.fromJson<bool>(json['holdPlanned']),
+      saving: serializer.fromJson<bool>(json['saving']),
     );
   }
   @override
@@ -1388,6 +1419,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'deleted': serializer.toJson<bool>(deleted),
       'planned': serializer.toJson<bool>(planned),
       'holdPlanned': serializer.toJson<bool>(holdPlanned),
+      'saving': serializer.toJson<bool>(saving),
     };
   }
 
@@ -1405,6 +1437,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     bool? deleted,
     bool? planned,
     bool? holdPlanned,
+    bool? saving,
   }) => Transaction(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -1419,6 +1452,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     deleted: deleted ?? this.deleted,
     planned: planned ?? this.planned,
     holdPlanned: holdPlanned ?? this.holdPlanned,
+    saving: saving ?? this.saving,
   );
   Transaction copyWithCompanion(TransactionsCompanion data) {
     return Transaction(
@@ -1443,6 +1477,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       holdPlanned: data.holdPlanned.present
           ? data.holdPlanned.value
           : this.holdPlanned,
+      saving: data.saving.present ? data.saving.value : this.saving,
     );
   }
 
@@ -1461,7 +1496,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted, ')
           ..write('planned: $planned, ')
-          ..write('holdPlanned: $holdPlanned')
+          ..write('holdPlanned: $holdPlanned, ')
+          ..write('saving: $saving')
           ..write(')'))
         .toString();
   }
@@ -1481,6 +1517,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     deleted,
     planned,
     holdPlanned,
+    saving,
   );
   @override
   bool operator ==(Object other) =>
@@ -1498,7 +1535,8 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.updatedAt == this.updatedAt &&
           other.deleted == this.deleted &&
           other.planned == this.planned &&
-          other.holdPlanned == this.holdPlanned);
+          other.holdPlanned == this.holdPlanned &&
+          other.saving == this.saving);
 }
 
 class TransactionsCompanion extends UpdateCompanion<Transaction> {
@@ -1515,6 +1553,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<bool> deleted;
   final Value<bool> planned;
   final Value<bool> holdPlanned;
+  final Value<bool> saving;
   final Value<int> rowid;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -1530,6 +1569,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.deleted = const Value.absent(),
     this.planned = const Value.absent(),
     this.holdPlanned = const Value.absent(),
+    this.saving = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -1546,6 +1586,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.deleted = const Value.absent(),
     this.planned = const Value.absent(),
     this.holdPlanned = const Value.absent(),
+    this.saving = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -1568,6 +1609,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<bool>? deleted,
     Expression<bool>? planned,
     Expression<bool>? holdPlanned,
+    Expression<bool>? saving,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1584,6 +1626,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (deleted != null) 'deleted': deleted,
       if (planned != null) 'planned': planned,
       if (holdPlanned != null) 'hold_planned': holdPlanned,
+      if (saving != null) 'saving': saving,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1602,6 +1645,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<bool>? deleted,
     Value<bool>? planned,
     Value<bool>? holdPlanned,
+    Value<bool>? saving,
     Value<int>? rowid,
   }) {
     return TransactionsCompanion(
@@ -1618,6 +1662,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       deleted: deleted ?? this.deleted,
       planned: planned ?? this.planned,
       holdPlanned: holdPlanned ?? this.holdPlanned,
+      saving: saving ?? this.saving,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1664,6 +1709,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (holdPlanned.present) {
       map['hold_planned'] = Variable<bool>(holdPlanned.value);
     }
+    if (saving.present) {
+      map['saving'] = Variable<bool>(saving.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1686,6 +1734,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('deleted: $deleted, ')
           ..write('planned: $planned, ')
           ..write('holdPlanned: $holdPlanned, ')
+          ..write('saving: $saving, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2151,6 +2200,19 @@ class $RecurringsTable extends Recurrings
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _savingMeta = const VerificationMeta('saving');
+  @override
+  late final GeneratedColumn<bool> saving = GeneratedColumn<bool>(
+    'saving',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("saving" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _fromPeriodMeta = const VerificationMeta(
     'fromPeriod',
   );
@@ -2198,6 +2260,7 @@ class $RecurringsTable extends Recurrings
     amountCents,
     dayOfMonth,
     note,
+    saving,
     fromPeriod,
     updatedAt,
     deleted,
@@ -2278,6 +2341,12 @@ class $RecurringsTable extends Recurrings
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('saving')) {
+      context.handle(
+        _savingMeta,
+        saving.isAcceptableOrUnknown(data['saving']!, _savingMeta),
+      );
+    }
     if (data.containsKey('from_period')) {
       context.handle(
         _fromPeriodMeta,
@@ -2341,6 +2410,10 @@ class $RecurringsTable extends Recurrings
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      saving: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}saving'],
+      )!,
       fromPeriod: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}from_period'],
@@ -2374,6 +2447,9 @@ class Recurring extends DataClass implements Insertable<Recurring> {
   final int dayOfMonth;
   final String note;
 
+  /// Giroconto "messo da parte" (copiato sui movimenti generati).
+  final bool saving;
+
   /// Primo periodo ("2027-01") da cui generare.
   final String fromPeriod;
   final int updatedAt;
@@ -2387,6 +2463,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     required this.amountCents,
     required this.dayOfMonth,
     required this.note,
+    required this.saving,
     required this.fromPeriod,
     required this.updatedAt,
     required this.deleted,
@@ -2406,6 +2483,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     map['amount_cents'] = Variable<int>(amountCents);
     map['day_of_month'] = Variable<int>(dayOfMonth);
     map['note'] = Variable<String>(note);
+    map['saving'] = Variable<bool>(saving);
     map['from_period'] = Variable<String>(fromPeriod);
     map['updated_at'] = Variable<int>(updatedAt);
     map['deleted'] = Variable<bool>(deleted);
@@ -2426,6 +2504,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       amountCents: Value(amountCents),
       dayOfMonth: Value(dayOfMonth),
       note: Value(note),
+      saving: Value(saving),
       fromPeriod: Value(fromPeriod),
       updatedAt: Value(updatedAt),
       deleted: Value(deleted),
@@ -2446,6 +2525,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       amountCents: serializer.fromJson<int>(json['amountCents']),
       dayOfMonth: serializer.fromJson<int>(json['dayOfMonth']),
       note: serializer.fromJson<String>(json['note']),
+      saving: serializer.fromJson<bool>(json['saving']),
       fromPeriod: serializer.fromJson<String>(json['fromPeriod']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deleted: serializer.fromJson<bool>(json['deleted']),
@@ -2463,6 +2543,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
       'amountCents': serializer.toJson<int>(amountCents),
       'dayOfMonth': serializer.toJson<int>(dayOfMonth),
       'note': serializer.toJson<String>(note),
+      'saving': serializer.toJson<bool>(saving),
       'fromPeriod': serializer.toJson<String>(fromPeriod),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deleted': serializer.toJson<bool>(deleted),
@@ -2478,6 +2559,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     int? amountCents,
     int? dayOfMonth,
     String? note,
+    bool? saving,
     String? fromPeriod,
     int? updatedAt,
     bool? deleted,
@@ -2490,6 +2572,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     amountCents: amountCents ?? this.amountCents,
     dayOfMonth: dayOfMonth ?? this.dayOfMonth,
     note: note ?? this.note,
+    saving: saving ?? this.saving,
     fromPeriod: fromPeriod ?? this.fromPeriod,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
@@ -2512,6 +2595,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           ? data.dayOfMonth.value
           : this.dayOfMonth,
       note: data.note.present ? data.note.value : this.note,
+      saving: data.saving.present ? data.saving.value : this.saving,
       fromPeriod: data.fromPeriod.present
           ? data.fromPeriod.value
           : this.fromPeriod,
@@ -2531,6 +2615,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           ..write('amountCents: $amountCents, ')
           ..write('dayOfMonth: $dayOfMonth, ')
           ..write('note: $note, ')
+          ..write('saving: $saving, ')
           ..write('fromPeriod: $fromPeriod, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted')
@@ -2548,6 +2633,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
     amountCents,
     dayOfMonth,
     note,
+    saving,
     fromPeriod,
     updatedAt,
     deleted,
@@ -2564,6 +2650,7 @@ class Recurring extends DataClass implements Insertable<Recurring> {
           other.amountCents == this.amountCents &&
           other.dayOfMonth == this.dayOfMonth &&
           other.note == this.note &&
+          other.saving == this.saving &&
           other.fromPeriod == this.fromPeriod &&
           other.updatedAt == this.updatedAt &&
           other.deleted == this.deleted);
@@ -2578,6 +2665,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
   final Value<int> amountCents;
   final Value<int> dayOfMonth;
   final Value<String> note;
+  final Value<bool> saving;
   final Value<String> fromPeriod;
   final Value<int> updatedAt;
   final Value<bool> deleted;
@@ -2591,6 +2679,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     this.amountCents = const Value.absent(),
     this.dayOfMonth = const Value.absent(),
     this.note = const Value.absent(),
+    this.saving = const Value.absent(),
     this.fromPeriod = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deleted = const Value.absent(),
@@ -2605,6 +2694,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     required int amountCents,
     required int dayOfMonth,
     this.note = const Value.absent(),
+    this.saving = const Value.absent(),
     required String fromPeriod,
     required int updatedAt,
     this.deleted = const Value.absent(),
@@ -2625,6 +2715,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Expression<int>? amountCents,
     Expression<int>? dayOfMonth,
     Expression<String>? note,
+    Expression<bool>? saving,
     Expression<String>? fromPeriod,
     Expression<int>? updatedAt,
     Expression<bool>? deleted,
@@ -2639,6 +2730,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       if (amountCents != null) 'amount_cents': amountCents,
       if (dayOfMonth != null) 'day_of_month': dayOfMonth,
       if (note != null) 'note': note,
+      if (saving != null) 'saving': saving,
       if (fromPeriod != null) 'from_period': fromPeriod,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deleted != null) 'deleted': deleted,
@@ -2655,6 +2747,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     Value<int>? amountCents,
     Value<int>? dayOfMonth,
     Value<String>? note,
+    Value<bool>? saving,
     Value<String>? fromPeriod,
     Value<int>? updatedAt,
     Value<bool>? deleted,
@@ -2669,6 +2762,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
       amountCents: amountCents ?? this.amountCents,
       dayOfMonth: dayOfMonth ?? this.dayOfMonth,
       note: note ?? this.note,
+      saving: saving ?? this.saving,
       fromPeriod: fromPeriod ?? this.fromPeriod,
       updatedAt: updatedAt ?? this.updatedAt,
       deleted: deleted ?? this.deleted,
@@ -2703,6 +2797,9 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (saving.present) {
+      map['saving'] = Variable<bool>(saving.value);
+    }
     if (fromPeriod.present) {
       map['from_period'] = Variable<String>(fromPeriod.value);
     }
@@ -2729,6 +2826,7 @@ class RecurringsCompanion extends UpdateCompanion<Recurring> {
           ..write('amountCents: $amountCents, ')
           ..write('dayOfMonth: $dayOfMonth, ')
           ..write('note: $note, ')
+          ..write('saving: $saving, ')
           ..write('fromPeriod: $fromPeriod, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted, ')
@@ -3516,6 +3614,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> planned,
       Value<bool> holdPlanned,
+      Value<bool> saving,
       Value<int> rowid,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -3533,6 +3632,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<bool> deleted,
       Value<bool> planned,
       Value<bool> holdPlanned,
+      Value<bool> saving,
       Value<int> rowid,
     });
 
@@ -3607,6 +3707,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<bool> get holdPlanned => $composableBuilder(
     column: $table.holdPlanned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get saving => $composableBuilder(
+    column: $table.saving,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3684,6 +3789,11 @@ class $$TransactionsTableOrderingComposer
     column: $table.holdPlanned,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get saving => $composableBuilder(
+    column: $table.saving,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -3741,6 +3851,9 @@ class $$TransactionsTableAnnotationComposer
     column: $table.holdPlanned,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get saving =>
+      $composableBuilder(column: $table.saving, builder: (column) => column);
 }
 
 class $$TransactionsTableTableManager
@@ -3787,6 +3900,7 @@ class $$TransactionsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> planned = const Value.absent(),
                 Value<bool> holdPlanned = const Value.absent(),
+                Value<bool> saving = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -3802,6 +3916,7 @@ class $$TransactionsTableTableManager
                 deleted: deleted,
                 planned: planned,
                 holdPlanned: holdPlanned,
+                saving: saving,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3819,6 +3934,7 @@ class $$TransactionsTableTableManager
                 Value<bool> deleted = const Value.absent(),
                 Value<bool> planned = const Value.absent(),
                 Value<bool> holdPlanned = const Value.absent(),
+                Value<bool> saving = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -3834,6 +3950,7 @@ class $$TransactionsTableTableManager
                 deleted: deleted,
                 planned: planned,
                 holdPlanned: holdPlanned,
+                saving: saving,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4084,6 +4201,7 @@ typedef $$RecurringsTableCreateCompanionBuilder = RecurringsCompanion Function({
   required int amountCents,
   required int dayOfMonth,
   Value<String> note,
+  Value<bool> saving,
   required String fromPeriod,
   required int updatedAt,
   Value<bool> deleted,
@@ -4098,6 +4216,7 @@ typedef $$RecurringsTableUpdateCompanionBuilder = RecurringsCompanion Function({
   Value<int> amountCents,
   Value<int> dayOfMonth,
   Value<String> note,
+  Value<bool> saving,
   Value<String> fromPeriod,
   Value<int> updatedAt,
   Value<bool> deleted,
@@ -4150,6 +4269,11 @@ class $$RecurringsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get saving => $composableBuilder(
+    column: $table.saving,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4218,6 +4342,11 @@ class $$RecurringsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get saving => $composableBuilder(
+    column: $table.saving,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get fromPeriod => $composableBuilder(
     column: $table.fromPeriod,
     builder: (column) => ColumnOrderings(column),
@@ -4275,6 +4404,9 @@ class $$RecurringsTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<bool> get saving =>
+      $composableBuilder(column: $table.saving, builder: (column) => column);
+
   GeneratedColumn<String> get fromPeriod => $composableBuilder(
     column: $table.fromPeriod,
     builder: (column) => column,
@@ -4326,6 +4458,7 @@ class $$RecurringsTableTableManager
                 Value<int> amountCents = const Value.absent(),
                 Value<int> dayOfMonth = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<bool> saving = const Value.absent(),
                 Value<String> fromPeriod = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
@@ -4339,6 +4472,7 @@ class $$RecurringsTableTableManager
                 amountCents: amountCents,
                 dayOfMonth: dayOfMonth,
                 note: note,
+                saving: saving,
                 fromPeriod: fromPeriod,
                 updatedAt: updatedAt,
                 deleted: deleted,
@@ -4354,6 +4488,7 @@ class $$RecurringsTableTableManager
                 required int amountCents,
                 required int dayOfMonth,
                 Value<String> note = const Value.absent(),
+                Value<bool> saving = const Value.absent(),
                 required String fromPeriod,
                 required int updatedAt,
                 Value<bool> deleted = const Value.absent(),
@@ -4367,6 +4502,7 @@ class $$RecurringsTableTableManager
                 amountCents: amountCents,
                 dayOfMonth: dayOfMonth,
                 note: note,
+                saving: saving,
                 fromPeriod: fromPeriod,
                 updatedAt: updatedAt,
                 deleted: deleted,
