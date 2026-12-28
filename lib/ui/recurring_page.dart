@@ -212,6 +212,33 @@ class RecurringPage extends StatelessWidget {
     await generateRecurrings(db);
   }
 
+  Future<void> _delete(BuildContext context, Recurring r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Eliminare il ricorrente?'),
+        content: Text(
+          r.note.isEmpty
+              ? 'Verrà eliminato anche dai movimenti futuri previsti.'
+              : '"${r.note}" verrà eliminato anche dai movimenti futuri previsti.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Annulla'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Elimina'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await db.deleteRecurring(r.id);
+    await generateRecurrings(db);
+  }
+
   /// Cerca tra i movimenti futuri quelli che si ripetono ogni mese e li trasforma in ricorrenti.
   Future<void> _convert(BuildContext context) async {
     final all = await db.watchTransactions().first;
@@ -331,17 +358,27 @@ class RecurringPage extends StatelessWidget {
                         : r.note,
                   ),
                   subtitle: Text('Ogni mese il giorno ${r.dayOfMonth}'),
-                  trailing: Text(
-                    formatCents(r.amountCents),
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        formatCents(r.amountCents),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      IconButton(
+                        tooltip: 'Elimina',
+                        icon: Icon(ic(Icons.delete_outline)),
+                        onPressed: () => _delete(context, r),
+                      ),
+                    ],
                   ),
                   onTap: () => _edit(context, r),
-                  onLongPress: () => db.deleteRecurring(r.id),
+                  onLongPress: () => _delete(context, r),
                 ),
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'Tieni premuto per eliminare. I movimenti già generati restano.',
+                  'Usa il cestino per eliminare. I movimenti già confermati restano, quelli futuri previsti vengono tolti.',
                 ),
               ),
             ],
