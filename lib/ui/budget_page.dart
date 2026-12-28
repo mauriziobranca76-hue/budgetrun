@@ -130,6 +130,9 @@ class _BudgetPageState extends State<BudgetPage> {
                 final expCats = cats.where((c) => c.kind == 'expense').toList();
                 final incCats = cats.where((c) => c.kind == 'income').toList();
                 final uncategorizedExp = sum('expense', null);
+                final totalInc = txs
+                    .where((t) => t.kind == 'income')
+                    .fold(0, (s, t) => s + t.amountCents);
                 final totalExp = txs
                     .where((t) => t.kind == 'expense')
                     .fold(0, (s, t) => s + t.amountCents);
@@ -222,21 +225,27 @@ class _BudgetPageState extends State<BudgetPage> {
                         ],
                       ),
                     ),
-                    ListTile(
-                      title: const Text('Totale uscite'),
-                      subtitle: totalBudget > 0
-                          ? Text(
-                              'Budget complessivo ${formatCents(totalBudget)}',
-                            )
-                          : null,
-                      trailing: Text(
-                        formatCents(totalExp),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: totalBudget > 0 && totalExp > totalBudget
-                              ? scheme.error
-                              : null,
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                      child: Row(
+                        children: [
+                          _stat('Entrate', formatCents(totalInc), null),
+                          _stat(
+                            'Uscite',
+                            formatCents(totalExp),
+                            totalBudget > 0 && totalExp > totalBudget
+                                ? scheme.error
+                                : null,
+                            sub: totalBudget > 0
+                                ? 'su ${formatCents(totalBudget)}'
+                                : null,
+                          ),
+                          _stat(
+                            'Differenza',
+                            formatCents(totalInc - totalExp),
+                            totalInc - totalExp < 0 ? scheme.error : null,
+                          ),
+                        ],
                       ),
                     ),
                     if (shown.isNotEmpty)
@@ -302,6 +311,23 @@ class _BudgetPageState extends State<BudgetPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Una cifra del riepilogo (giroconti esclusi: qui entrano solo entrate e uscite).
+  Widget _stat(String label, String value, Color? color, {String? sub}) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            value,
+            style: TextStyle(fontWeight: FontWeight.bold, color: color),
+          ),
+          if (sub != null)
+            Text(sub, style: Theme.of(context).textTheme.bodySmall),
+        ],
       ),
     );
   }
