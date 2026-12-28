@@ -250,14 +250,17 @@ class _BudgetPageState extends State<BudgetPage> {
                             padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                             child: Text('Uscite per categoria'),
                           ),
+                          // Le categorie a zero restano nascoste, salvo quelle con un budget impostato.
                           for (final c in expCats)
-                            _row(
-                              c,
-                              sum('expense', c.id),
-                              budgets[c.id],
-                              scheme,
-                              colorOf[c.id]!,
-                            ),
+                            if (sum('expense', c.id) > 0 ||
+                                (budgets[c.id]?.amountCents ?? 0) > 0)
+                              _row(
+                                c,
+                                sum('expense', c.id),
+                                budgets[c.id],
+                                scheme,
+                                colorOf[c.id]!,
+                              ),
                           if (uncategorizedExp > 0)
                             ListTile(
                               title: const Text('Senza categoria'),
