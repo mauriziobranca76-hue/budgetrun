@@ -272,7 +272,7 @@ class _BudgetPageState extends State<BudgetPage> {
                         ],
                       ),
                     ),
-                    // Due righe a schede: tre voci sopra, differenza e messo da parte sotto.
+                    // Due righe di schede colorate: tre voci sopra, residuo e messo da parte sotto.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Column(
@@ -281,23 +281,25 @@ class _BudgetPageState extends State<BudgetPage> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _stat('Entrate', formatCents(income), null),
+                                _stat(
+                                  'Entrate',
+                                  formatCents(income),
+                                  Colors.green,
+                                ),
                                 const SizedBox(width: 8),
                                 _stat(
                                   'Uscite',
                                   formatCents(totalExp),
-                                  totalBudget > 0 && totalExp > totalBudget
-                                      ? scheme.error
-                                      : null,
+                                  Colors.red,
                                   sub: totalBudget > 0
                                       ? 'su ${formatCents(totalBudget)}'
                                       : null,
                                 ),
                                 const SizedBox(width: 8),
                                 _stat(
-                                  'Previste',
+                                  'Uscite previste',
                                   formatCents(plannedExp),
-                                  null,
+                                  Colors.orange,
                                 ),
                               ],
                             ),
@@ -306,16 +308,16 @@ class _BudgetPageState extends State<BudgetPage> {
                           Row(
                             children: [
                               _stat(
-                                'Differenza',
-                                formatCents(diff),
-                                diff < 0 ? scheme.error : null,
+                                'Residuo del mese',
+                                '${diff > 0 ? '+' : ''}${formatCents(diff)}',
+                                diff < 0 ? Colors.red : Colors.green,
                                 big: true,
                               ),
                               const SizedBox(width: 8),
                               _stat(
                                 'Messo da parte',
                                 formatCents(setAside),
-                                null,
+                                Colors.blue,
                                 big: true,
                               ),
                             ],
@@ -390,29 +392,37 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
-  /// Una cifra del riepilogo (giroconti esclusi: qui entrano solo entrate e uscite).
+  /// Una cifra del riepilogo, su una scheda tinta del colore [base].
   Widget _stat(
     String label,
     String value,
-    Color? color, {
+    MaterialColor base, {
     String? sub,
     bool big = false,
   }) {
     final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     final small = theme.textTheme.bodySmall;
+    final strong = dark ? base.shade200 : base.shade800;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withValues(
-            alpha: .5,
-          ),
+          color: base.withValues(alpha: dark ? .22 : .14),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: small, maxLines: 1),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                style: small?.copyWith(color: strong),
+                maxLines: 1,
+              ),
+            ),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -421,11 +431,12 @@ class _BudgetPageState extends State<BudgetPage> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: big ? 16 : 14,
-                  color: color,
+                  color: strong,
                 ),
               ),
             ),
-            if (sub != null) Text(sub, style: small, maxLines: 1),
+            if (sub != null)
+              Text(sub, style: small?.copyWith(color: strong), maxLines: 1),
           ],
         ),
       ),

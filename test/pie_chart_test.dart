@@ -3,9 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:budgetrun/ui/pie_chart.dart';
 
 void main() {
-  testWidgets('il grafico mostra totale, percentuali e legenda', (
-    tester,
-  ) async {
+  testWidgets('il grafico mostra percentuali e legenda', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -19,7 +17,6 @@ void main() {
         ),
       ),
     );
-    expect(find.text('100.0 €'), findsOneWidget);
     expect(find.text('75%'), findsOneWidget);
     expect(find.text('25%'), findsOneWidget);
     expect(find.text('Spesa'), findsOneWidget);

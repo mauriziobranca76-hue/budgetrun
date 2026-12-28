@@ -36,26 +36,6 @@ class SpendingPie extends StatelessWidget {
                 total,
                 Theme.of(context).colorScheme.surface,
               ),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Uscite', style: text.bodySmall),
-                    SizedBox(
-                      width: 62,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          format(total),
-                          style: text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ),
           const SizedBox(width: 16),
