@@ -50,6 +50,21 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _inReportMeta = const VerificationMeta(
+    'inReport',
+  );
+  @override
+  late final GeneratedColumn<bool> inReport = GeneratedColumn<bool>(
+    'in_report',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("in_report" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -82,6 +97,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     name,
     initialCents,
     sortOrder,
+    inReport,
     updatedAt,
     deleted,
   ];
@@ -125,6 +141,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('in_report')) {
+      context.handle(
+        _inReportMeta,
+        inReport.isAcceptableOrUnknown(data['in_report']!, _inReportMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -164,6 +186,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      inReport: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}in_report'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -186,6 +212,9 @@ class Account extends DataClass implements Insertable<Account> {
   final String name;
   final int initialCents;
   final int sortOrder;
+
+  /// Se false, il conto non compare nel report (es. un conto usato solo per i risparmi).
+  final bool inReport;
   final int updatedAt;
   final bool deleted;
   const Account({
@@ -193,6 +222,7 @@ class Account extends DataClass implements Insertable<Account> {
     required this.name,
     required this.initialCents,
     required this.sortOrder,
+    required this.inReport,
     required this.updatedAt,
     required this.deleted,
   });
@@ -203,6 +233,7 @@ class Account extends DataClass implements Insertable<Account> {
     map['name'] = Variable<String>(name);
     map['initial_cents'] = Variable<int>(initialCents);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['in_report'] = Variable<bool>(inReport);
     map['updated_at'] = Variable<int>(updatedAt);
     map['deleted'] = Variable<bool>(deleted);
     return map;
@@ -214,6 +245,7 @@ class Account extends DataClass implements Insertable<Account> {
       name: Value(name),
       initialCents: Value(initialCents),
       sortOrder: Value(sortOrder),
+      inReport: Value(inReport),
       updatedAt: Value(updatedAt),
       deleted: Value(deleted),
     );
@@ -229,6 +261,7 @@ class Account extends DataClass implements Insertable<Account> {
       name: serializer.fromJson<String>(json['name']),
       initialCents: serializer.fromJson<int>(json['initialCents']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      inReport: serializer.fromJson<bool>(json['inReport']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       deleted: serializer.fromJson<bool>(json['deleted']),
     );
@@ -241,6 +274,7 @@ class Account extends DataClass implements Insertable<Account> {
       'name': serializer.toJson<String>(name),
       'initialCents': serializer.toJson<int>(initialCents),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'inReport': serializer.toJson<bool>(inReport),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'deleted': serializer.toJson<bool>(deleted),
     };
@@ -251,6 +285,7 @@ class Account extends DataClass implements Insertable<Account> {
     String? name,
     int? initialCents,
     int? sortOrder,
+    bool? inReport,
     int? updatedAt,
     bool? deleted,
   }) => Account(
@@ -258,6 +293,7 @@ class Account extends DataClass implements Insertable<Account> {
     name: name ?? this.name,
     initialCents: initialCents ?? this.initialCents,
     sortOrder: sortOrder ?? this.sortOrder,
+    inReport: inReport ?? this.inReport,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,
   );
@@ -269,6 +305,7 @@ class Account extends DataClass implements Insertable<Account> {
           ? data.initialCents.value
           : this.initialCents,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      inReport: data.inReport.present ? data.inReport.value : this.inReport,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deleted: data.deleted.present ? data.deleted.value : this.deleted,
     );
@@ -281,6 +318,7 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('name: $name, ')
           ..write('initialCents: $initialCents, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('inReport: $inReport, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted')
           ..write(')'))
@@ -288,8 +326,15 @@ class Account extends DataClass implements Insertable<Account> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, initialCents, sortOrder, updatedAt, deleted);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    initialCents,
+    sortOrder,
+    inReport,
+    updatedAt,
+    deleted,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -298,6 +343,7 @@ class Account extends DataClass implements Insertable<Account> {
           other.name == this.name &&
           other.initialCents == this.initialCents &&
           other.sortOrder == this.sortOrder &&
+          other.inReport == this.inReport &&
           other.updatedAt == this.updatedAt &&
           other.deleted == this.deleted);
 }
@@ -307,6 +353,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<String> name;
   final Value<int> initialCents;
   final Value<int> sortOrder;
+  final Value<bool> inReport;
   final Value<int> updatedAt;
   final Value<bool> deleted;
   final Value<int> rowid;
@@ -315,6 +362,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.name = const Value.absent(),
     this.initialCents = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.inReport = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -324,6 +372,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     required String name,
     this.initialCents = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.inReport = const Value.absent(),
     required int updatedAt,
     this.deleted = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -335,6 +384,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<String>? name,
     Expression<int>? initialCents,
     Expression<int>? sortOrder,
+    Expression<bool>? inReport,
     Expression<int>? updatedAt,
     Expression<bool>? deleted,
     Expression<int>? rowid,
@@ -344,6 +394,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (name != null) 'name': name,
       if (initialCents != null) 'initial_cents': initialCents,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (inReport != null) 'in_report': inReport,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deleted != null) 'deleted': deleted,
       if (rowid != null) 'rowid': rowid,
@@ -355,6 +406,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<String>? name,
     Value<int>? initialCents,
     Value<int>? sortOrder,
+    Value<bool>? inReport,
     Value<int>? updatedAt,
     Value<bool>? deleted,
     Value<int>? rowid,
@@ -364,6 +416,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       name: name ?? this.name,
       initialCents: initialCents ?? this.initialCents,
       sortOrder: sortOrder ?? this.sortOrder,
+      inReport: inReport ?? this.inReport,
       updatedAt: updatedAt ?? this.updatedAt,
       deleted: deleted ?? this.deleted,
       rowid: rowid ?? this.rowid,
@@ -385,6 +438,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (inReport.present) {
+      map['in_report'] = Variable<bool>(inReport.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -404,6 +460,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('name: $name, ')
           ..write('initialCents: $initialCents, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('inReport: $inReport, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deleted: $deleted, ')
           ..write('rowid: $rowid')
@@ -3124,6 +3181,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   required String name,
   Value<int> initialCents,
   Value<int> sortOrder,
+  Value<bool> inReport,
   required int updatedAt,
   Value<bool> deleted,
   Value<int> rowid,
@@ -3133,6 +3191,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<String> name,
   Value<int> initialCents,
   Value<int> sortOrder,
+  Value<bool> inReport,
   Value<int> updatedAt,
   Value<bool> deleted,
   Value<int> rowid,
@@ -3164,6 +3223,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inReport => $composableBuilder(
+    column: $table.inReport,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3207,6 +3271,11 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get inReport => $composableBuilder(
+    column: $table.inReport,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -3240,6 +3309,9 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<bool> get inReport =>
+      $composableBuilder(column: $table.inReport, builder: (column) => column);
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -3280,6 +3352,7 @@ class $$AccountsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> initialCents = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> inReport = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3288,6 +3361,7 @@ class $$AccountsTableTableManager
                 name: name,
                 initialCents: initialCents,
                 sortOrder: sortOrder,
+                inReport: inReport,
                 updatedAt: updatedAt,
                 deleted: deleted,
                 rowid: rowid,
@@ -3298,6 +3372,7 @@ class $$AccountsTableTableManager
                 required String name,
                 Value<int> initialCents = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<bool> inReport = const Value.absent(),
                 required int updatedAt,
                 Value<bool> deleted = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3306,6 +3381,7 @@ class $$AccountsTableTableManager
                 name: name,
                 initialCents: initialCents,
                 sortOrder: sortOrder,
+                inReport: inReport,
                 updatedAt: updatedAt,
                 deleted: deleted,
                 rowid: rowid,

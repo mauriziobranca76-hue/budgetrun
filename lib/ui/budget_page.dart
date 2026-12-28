@@ -105,11 +105,18 @@ class _BudgetPageState extends State<BudgetPage> {
             builder: (context, accs) => StreamBuilder<List<Transaction>>(
               stream: db.watchTransactions(),
               builder: (context, ts) {
-                final accounts = accs.data ?? const <Account>[];
+                // Nel report entrano solo i conti con "Includi nel report" acceso.
+                final accounts = (accs.data ?? const <Account>[])
+                    .where((a) => a.inReport)
+                    .toList();
+                final includedIds = {for (final a in accounts) a.id};
                 if (_accountId != null &&
-                    !accounts.any((a) => a.id == _accountId) &&
+                    !includedIds.contains(_accountId) &&
                     accounts.isNotEmpty)
                   _accountId = null;
+                bool inScope(Transaction t) =>
+                    includedIds.contains(t.accountId) &&
+                    (_accountId == null || t.accountId == _accountId);
                 final cats = cs.data ?? const <Category>[];
                 final budgets = {
                   for (final b in bs.data ?? const <Budget>[]) b.categoryId: b,
@@ -117,9 +124,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 final txs = (ts.data ?? const <Transaction>[])
                     .where(
                       (t) =>
-                          t.period == _period.key &&
-                          !t.planned &&
-                          (_accountId == null || t.accountId == _accountId),
+                          t.period == _period.key && !t.planned && inScope(t),
                     )
                     .toList();
 
@@ -144,7 +149,7 @@ class _BudgetPageState extends State<BudgetPage> {
                           t.period == _period.key &&
                           t.planned &&
                           t.kind == 'expense' &&
-                          (_accountId == null || t.accountId == _accountId),
+                          inScope(t),
                     )
                     .fold(0, (s, t) => s + t.amountCents);
                 final totalExp = txs
@@ -157,7 +162,7 @@ class _BudgetPageState extends State<BudgetPage> {
                           t.period == _period.key &&
                           t.planned &&
                           t.kind == 'income' &&
-                          (_accountId == null || t.accountId == _accountId),
+                          inScope(t),
                     )
                     .fold(0, (s, t) => s + t.amountCents);
                 final int income = totalInc + plannedInc;
@@ -169,7 +174,7 @@ class _BudgetPageState extends State<BudgetPage> {
                               t.planned &&
                               t.kind == 'income' &&
                               t.categoryId == catId &&
-                              (_accountId == null || t.accountId == _accountId),
+                              inScope(t),
                         )
                         .fold(0, (s, t) => s + t.amountCents);
                 // Entrate di una categoria: confermate + previste.
@@ -244,34 +249,35 @@ class _BudgetPageState extends State<BudgetPage> {
                         ),
                       ],
                     ),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: FilterChip(
-                              label: const Text('Tutti'),
-                              selected: _accountId == null,
-                              onSelected: (_) =>
-                                  setState(() => _accountId = null),
-                            ),
-                          ),
-                          for (final a in accounts)
+                    if (accounts.length > 1)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          children: [
                             Padding(
                               padding: const EdgeInsets.only(right: 8),
                               child: FilterChip(
-                                label: Text(a.name),
-                                selected: _accountId == a.id,
-                                onSelected: (on) => setState(
-                                  () => _accountId = on ? a.id : null,
-                                ),
+                                label: const Text('Tutti'),
+                                selected: _accountId == null,
+                                onSelected: (_) =>
+                                    setState(() => _accountId = null),
                               ),
                             ),
-                        ],
+                            for (final a in accounts)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: FilterChip(
+                                  label: Text(a.name),
+                                  selected: _accountId == a.id,
+                                  onSelected: (on) => setState(
+                                    () => _accountId = on ? a.id : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
                     // Due righe di schede colorate: tre voci sopra, residuo e messo da parte sotto.
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),

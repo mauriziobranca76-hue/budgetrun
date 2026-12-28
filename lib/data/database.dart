@@ -16,6 +16,9 @@ class Accounts extends Table {
   TextColumn get name => text()();
   IntColumn get initialCents => integer().withDefault(const Constant(0))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// Se false, il conto non compare nel report (es. un conto usato solo per i risparmi).
+  BoolColumn get inReport => boolean().withDefault(const Constant(true))();
   IntColumn get updatedAt => integer()();
   BoolColumn get deleted => boolean().withDefault(const Constant(false))();
 
@@ -133,7 +136,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -145,6 +148,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(categories, categories.icon);
         await m.addColumn(categories, categories.color);
       }
+      if (from < 7) await m.addColumn(accounts, accounts.inReport);
       if (from < 6) {
         await m.addColumn(transactions, transactions.saving);
         // Prima della v2 la tabella dei ricorrenti non esisteva: viene creata già completa.
