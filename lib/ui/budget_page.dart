@@ -272,28 +272,54 @@ class _BudgetPageState extends State<BudgetPage> {
                         ],
                       ),
                     ),
+                    // Due righe a schede: tre voci sopra, differenza e messo da parte sotto.
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                      child: Row(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Column(
                         children: [
-                          _stat('Entrate', formatCents(income), null),
-                          _stat(
-                            'Uscite',
-                            formatCents(totalExp),
-                            totalBudget > 0 && totalExp > totalBudget
-                                ? scheme.error
-                                : null,
-                            sub: totalBudget > 0
-                                ? 'su ${formatCents(totalBudget)}'
-                                : null,
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _stat('Entrate', formatCents(income), null),
+                                const SizedBox(width: 8),
+                                _stat(
+                                  'Uscite',
+                                  formatCents(totalExp),
+                                  totalBudget > 0 && totalExp > totalBudget
+                                      ? scheme.error
+                                      : null,
+                                  sub: totalBudget > 0
+                                      ? 'su ${formatCents(totalBudget)}'
+                                      : null,
+                                ),
+                                const SizedBox(width: 8),
+                                _stat(
+                                  'Previste',
+                                  formatCents(plannedExp),
+                                  null,
+                                ),
+                              ],
+                            ),
                           ),
-                          _stat('Previste', formatCents(plannedExp), null),
-                          _stat(
-                            'Differenza',
-                            formatCents(diff),
-                            diff < 0 ? scheme.error : null,
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              _stat(
+                                'Differenza',
+                                formatCents(diff),
+                                diff < 0 ? scheme.error : null,
+                                big: true,
+                              ),
+                              const SizedBox(width: 8),
+                              _stat(
+                                'Messo da parte',
+                                formatCents(setAside),
+                                null,
+                                big: true,
+                              ),
+                            ],
                           ),
-                          _stat('Messo da parte', formatCents(setAside), null),
                         ],
                       ),
                     ),
@@ -365,24 +391,44 @@ class _BudgetPageState extends State<BudgetPage> {
   }
 
   /// Una cifra del riepilogo (giroconti esclusi: qui entrano solo entrate e uscite).
-  Widget _stat(String label, String value, Color? color, {String? sub}) {
-    final small = Theme.of(context).textTheme.bodySmall;
+  Widget _stat(
+    String label,
+    String value,
+    Color? color, {
+    String? sub,
+    bool big = false,
+  }) {
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
     return Expanded(
-      child: Column(
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(label, style: small, maxLines: 1),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest.withValues(
+            alpha: .5,
           ),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(fontWeight: FontWeight.bold, color: color),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: small, maxLines: 1),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: big ? 18 : 15,
+                  color: color,
+                ),
+              ),
             ),
-          ),
-          if (sub != null) Text(sub, style: small, maxLines: 1),
-        ],
+            if (sub != null) Text(sub, style: small, maxLines: 1),
+          ],
+        ),
       ),
     );
   }
