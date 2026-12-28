@@ -320,6 +320,7 @@ class _BudgetPageState extends State<BudgetPage> {
                                 '${diff > 0 ? '+' : ''}${formatCents(diff)}',
                                 diff < 0 ? Colors.red : Colors.green,
                                 big: true,
+                                solid: diff < 0,
                               ),
                               const SizedBox(width: 8),
                               _stat(
@@ -407,16 +408,22 @@ class _BudgetPageState extends State<BudgetPage> {
     MaterialColor base, {
     String? sub,
     bool big = false,
+    bool solid = false,
   }) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     final small = theme.textTheme.bodySmall;
-    final strong = dark ? base.shade200 : base.shade800;
+    // Scheda piena (testo bianco) per un allarme, come il residuo negativo.
+    final strong = solid
+        ? Colors.white
+        : (dark ? base.shade200 : base.shade800);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: base.withValues(alpha: dark ? .22 : .14),
+          color: solid
+              ? base.shade700
+              : base.withValues(alpha: dark ? .22 : .14),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
