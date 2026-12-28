@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../ui/category_icons.dart';
 import 'database.dart';
 
 const _uuid = Uuid();
@@ -78,4 +79,30 @@ Future<void> seedIfEmpty(AppDatabase db) async {
       ),
     );
   }
+}
+
+/// Una tantum: salva un colore diverso su ogni categoria che non ne ha uno.
+/// Ordine fisso (tipo, nome) così due dispositivi arrivano allo stesso risultato.
+Future<void> assignMissingCategoryColors(AppDatabase db) async {
+  if ((await db.watchSetting('catColors').first) == 'done') return;
+  final cats = await (db.select(
+    db.categories,
+  )..where((c) => c.deleted.equals(false))).get();
+  final used = <int?>[for (final c in cats) c.color];
+  final missing = cats.where((c) => c.color == null).toList()
+    ..sort((a, b) {
+      final k = a.kind.compareTo(b.kind);
+      return k != 0 ? k : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+  for (final c in missing) {
+    final color = freeCategoryColor(used);
+    used.add(color);
+    await (db.update(db.categories)..where((x) => x.id.equals(c.id))).write(
+      CategoriesCompanion(
+        color: Value(color),
+        updatedAt: Value(AppDatabase.now()),
+      ),
+    );
+  }
+  await db.setSetting('catColors', 'done');
 }

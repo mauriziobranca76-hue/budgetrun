@@ -30,6 +30,7 @@ Future<void> main(List<String> args) async {
   await generateRecurrings(db);
   await db.touchStyledCategories();
   await refreshAllRecurringInstances(db);
+  await assignMissingCategoryColors(db);
   // Con l'app aperta, ricontrolla ogni ora: allo scattare di un nuovo periodo o giorno
   // i ricorrenti vengono applicati da soli, senza riavviare.
   Timer.periodic(const Duration(hours: 1), (_) => generateRecurrings(db));
