@@ -292,7 +292,7 @@ class _BudgetPageState extends State<BudgetPage> {
                                 _stat(
                                   'Entrate',
                                   formatCents(income),
-                                  Colors.green,
+                                  Colors.blue,
                                 ),
                                 const SizedBox(width: 8),
                                 _stat(
@@ -325,7 +325,7 @@ class _BudgetPageState extends State<BudgetPage> {
                               _stat(
                                 'Messo da parte',
                                 formatCents(setAside),
-                                Colors.blue,
+                                Colors.deepPurple,
                                 big: true,
                               ),
                             ],
