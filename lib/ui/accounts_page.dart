@@ -37,38 +37,52 @@ class AccountsPage extends StatelessWidget {
       builder: (c) => StatefulBuilder(
         builder: (c, setS) => AlertDialog(
           title: Text(a == null ? 'Nuovo conto' : 'Modifica conto'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: name,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Nome'),
-                ),
-                TextField(
-                  controller: initial,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                    signed: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: name,
+                    autofocus: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Nome',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
-                  decoration: InputDecoration(
-                    labelText: a == null ? 'Saldo iniziale' : 'Saldo attuale',
-                    suffixText: '€',
-                    helperText: a == null ? null : 'Scrivi il saldo giusto: l\'app corregge il saldo iniziale, i movimenti restano invariati.',
-                    helperMaxLines: 3,
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: initial,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                    decoration: InputDecoration(
+                      border: const OutlineInputBorder(),
+                      labelText: a == null ? 'Saldo iniziale' : 'Saldo attuale',
+                      suffixText: '€',
+                      helperText: a == null ? null : 'Scrivi il saldo giusto: l\'app corregge il saldo iniziale, i movimenti restano invariati.',
+                      helperMaxLines: 3,
+                    ),
                   ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Includi nel report'),
-                  subtitle: const Text(
-                    'Spegnilo per un conto di soli risparmi: le sue entrate e uscite non compaiono nel report.',
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Includi nel report'),
+                    subtitle: const Text(
+                      'Spegnilo per un conto di soli risparmi: le sue entrate e uscite non compaiono nel report.',
+                    ),
+                    value: inReport,
+                    onChanged: (v) => setS(() => inReport = v),
                   ),
-                  value: inReport,
-                  onChanged: (v) => setS(() => inReport = v),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           actions: [

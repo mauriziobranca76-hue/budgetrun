@@ -418,7 +418,10 @@ class CategoriesPage extends StatelessWidget {
                   TextField(
                     controller: name,
                     autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Nome'),
+                    decoration: const InputDecoration(
+                      labelText: 'Nome',
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   SegmentedButton<String>(
@@ -513,6 +516,7 @@ class CategoriesPage extends StatelessWidget {
                     decoration: const InputDecoration(
                       labelText: 'Un\'altra emoji',
                       hintText: 'Scrivi o incolla un\'emoji',
+                      border: OutlineInputBorder(),
                       isDense: true,
                     ),
                     onChanged: (v) {

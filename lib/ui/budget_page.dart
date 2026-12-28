@@ -47,8 +47,10 @@ class _BudgetPageState extends State<BudgetPage> {
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(
+            labelText: 'Budget',
+            border: OutlineInputBorder(),
             suffixText: '€',
-            hintText: 'Vuoto = nessun budget',
+            helperText: 'Vuoto = nessun budget',
           ),
         ),
         actions: [
