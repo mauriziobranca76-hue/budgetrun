@@ -274,7 +274,7 @@ class _BudgetPageState extends State<BudgetPage> {
                     ),
                     // Due righe a schede: tre voci sopra, differenza e messo da parte sotto.
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Column(
                         children: [
                           IntrinsicHeight(
@@ -302,7 +302,7 @@ class _BudgetPageState extends State<BudgetPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Row(
                             children: [
                               _stat(
@@ -402,7 +402,7 @@ class _BudgetPageState extends State<BudgetPage> {
     final small = theme.textTheme.bodySmall;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest.withValues(
             alpha: .5,
@@ -413,7 +413,6 @@ class _BudgetPageState extends State<BudgetPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label, style: small, maxLines: 1),
-            const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
@@ -421,7 +420,7 @@ class _BudgetPageState extends State<BudgetPage> {
                 value,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: big ? 18 : 15,
+                  fontSize: big ? 16 : 14,
                   color: color,
                 ),
               ),

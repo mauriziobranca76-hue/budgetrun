@@ -24,12 +24,12 @@ class SpendingPie extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // Compatto: ciambella a sinistra e legenda a destra, così sta fisso in alto senza rubare la lista.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       child: Row(
         children: [
           SizedBox(
-            height: 130,
-            width: 130,
+            height: 104,
+            width: 104,
             child: CustomPaint(
               painter: _PiePainter(
                 slices,
@@ -41,10 +41,16 @@ class SpendingPie extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Uscite', style: text.bodySmall),
-                    Text(
-                      format(total),
-                      style: text.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    SizedBox(
+                      width: 62,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          format(total),
+                          style: text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                   ],
