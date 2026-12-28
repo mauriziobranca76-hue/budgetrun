@@ -10,6 +10,7 @@ class TxLite {
     this.period = '',
     this.date,
     this.planned = false,
+    this.saving = false,
   });
 
   final TxKind kind;
@@ -27,6 +28,9 @@ class TxLite {
 
   /// Previsto: non ancora confermato, non conta nei totali né nel saldo.
   final bool planned;
+
+  /// Giroconto "messo da parte" (risparmio/investimento): toglie dal residuo del mese.
+  final bool saving;
 }
 
 /// Riepilogo di un periodo per i conti selezionati.
@@ -38,6 +42,8 @@ class PeriodSummary {
     required this.transferOutCents,
     this.plannedIncomeCents = 0,
     this.plannedExpenseCents = 0,
+    this.savingCents = 0,
+    this.plannedSavingCents = 0,
   });
 
   final int incomeCents;
@@ -51,12 +57,21 @@ class PeriodSummary {
   final int plannedIncomeCents;
   final int plannedExpenseCents;
 
+  /// Giroconti messi da parte (confermati / previsti) dai conti selezionati.
+  final int savingCents;
+  final int plannedSavingCents;
+
   /// Saldo del mese: entrate meno uscite. I giroconti non contano.
   int get netCents => incomeCents - expenseCents;
 
   /// Saldo del mese comprese le entrate e uscite previste: come chiuderà il mese.
+  /// Quello che hai messo da parte (anche previsto) non è a disposizione: si scala.
   int get projectedNetCents =>
-      netCents + plannedIncomeCents - plannedExpenseCents;
+      netCents +
+      plannedIncomeCents -
+      plannedExpenseCents -
+      savingCents -
+      plannedSavingCents;
 
   /// Il mese è in positivo contando anche i movimenti previsti.
   bool get isPositive => projectedNetCents >= 0;
@@ -78,12 +93,14 @@ PeriodSummary summarize(
   bool inScope(String id) => selected.isEmpty || selected.contains(id);
 
   var income = 0, expense = 0, tIn = 0, tOut = 0, pIncome = 0, pExpense = 0;
+  var saved = 0, pSaved = 0;
   for (final t in txs) {
     if (t.period != period) continue;
     if (t.planned) {
       if (inScope(t.accountId)) {
         if (t.kind == TxKind.income) pIncome += t.amountCents;
         if (t.kind == TxKind.expense) pExpense += t.amountCents;
+        if (t.kind == TxKind.transfer && t.saving) pSaved += t.amountCents;
       }
       continue;
     }
@@ -95,6 +112,7 @@ PeriodSummary summarize(
       case TxKind.transfer:
         final to = t.toAccountId;
         if (to == null) break;
+        if (t.saving && inScope(t.accountId)) saved += t.amountCents;
         final from = inScope(t.accountId), dest = inScope(to);
         if (from && !dest) tOut += t.amountCents;
         if (!from && dest) tIn += t.amountCents;
@@ -107,6 +125,8 @@ PeriodSummary summarize(
     transferOutCents: tOut,
     plannedIncomeCents: pIncome,
     plannedExpenseCents: pExpense,
+    savingCents: saved,
+    plannedSavingCents: pSaved,
   );
 }
 

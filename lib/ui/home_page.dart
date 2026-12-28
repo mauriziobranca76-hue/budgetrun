@@ -99,6 +99,7 @@ class _HomePageState extends State<HomePage> {
             period: t.period,
             date: t.date,
             planned: t.planned,
+            saving: t.saving,
           ),
         )
         .toList();
@@ -272,37 +273,45 @@ class _HomePageState extends State<HomePage> {
                   );
                 }
                 // Telefono: periodo e conti restano fermi; la scheda del saldo si comprime scorrendo.
-                return Column(
-                  children: [
-                    _periodBar(period, startDay),
-                    _accountChips(accounts, scope, lite),
-                    Expanded(
-                      child: CustomScrollView(
-                        slivers: [
-                          SliverPersistentHeader(
-                            pinned: true,
-                            delegate: _SummaryHeader(
-                              maxH: _summaryExtent(summary) + 12,
-                              builder: (t) => _summaryCard(
-                                summary,
-                                accounts,
-                                scope,
-                                lite,
-                                t: t,
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (d) =>
+                      _swipeAccount(accounts, d.primaryVelocity ?? 0),
+                  child: Column(
+                    children: [
+                      _periodBar(period, startDay),
+                      _accountChips(accounts, scope, lite),
+                      Expanded(
+                        child: CustomScrollView(
+                          slivers: [
+                            SliverPersistentHeader(
+                              pinned: true,
+                              delegate: _SummaryHeader(
+                                maxH: _summaryExtent(summary) + 12,
+                                builder: (t) => _summaryCard(
+                                  summary,
+                                  accounts,
+                                  scope,
+                                  lite,
+                                  t: t,
+                                ),
                               ),
                             ),
-                          ),
-                          SliverToBoxAdapter(child: _confirmDueBar(visible)),
-                          SliverPadding(
-                            padding: const EdgeInsets.only(bottom: 96, top: 4),
-                            sliver: SliverList(
-                              delegate: SliverChildListDelegate(listChildren),
+                            SliverToBoxAdapter(child: _confirmDueBar(visible)),
+                            SliverPadding(
+                              padding: const EdgeInsets.only(
+                                bottom: 96,
+                                top: 4,
+                              ),
+                              sliver: SliverList(
+                                delegate: SliverChildListDelegate(listChildren),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -310,6 +319,21 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
+  }
+
+  /// Swipe sul telefono: a sinistra passa al conto dopo, a destra a quello prima
+  /// (l'ordine è "Tutti" e poi i conti, come le schede).
+  void _swipeAccount(List<Account> accounts, double velocity) {
+    if (velocity.abs() < 250 || accounts.isEmpty) return;
+    final cur = _selected.isEmpty
+        ? 0
+        : accounts.indexWhere((a) => a.id == _selected.first) + 1;
+    final next = (cur + (velocity < 0 ? 1 : -1)).clamp(0, accounts.length);
+    if (next == cur) return;
+    setState(() {
+      _selected.clear();
+      if (next > 0) _selected.add(accounts[next - 1].id);
+    });
   }
 
   /// Barra "Conferma tutti": i previsti del periodo la cui data è già arrivata.

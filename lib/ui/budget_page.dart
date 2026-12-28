@@ -228,170 +228,175 @@ class _BudgetPageState extends State<BudgetPage> {
                       ]
                     : slices;
 
-                return Column(
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: Icon(ic(Icons.chevron_left)),
-                          onPressed: () =>
-                              setState(() => _period = _period.previous),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${monthNames[_period.month - 1]} ${_period.year}',
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge,
+                return GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onHorizontalDragEnd: (d) =>
+                      _swipeAccount(accounts, d.primaryVelocity ?? 0),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: Icon(ic(Icons.chevron_left)),
+                            onPressed: () =>
+                                setState(() => _period = _period.previous),
                           ),
-                        ),
-                        IconButton(
-                          icon: Icon(ic(Icons.chevron_right)),
-                          onPressed: () =>
-                              setState(() => _period = _period.next),
-                        ),
-                      ],
-                    ),
-                    if (accounts.length > 1)
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: FilterChip(
-                                label: const Text('Tutti'),
-                                selected: _accountId == null,
-                                onSelected: (_) =>
-                                    setState(() => _accountId = null),
-                              ),
+                          Expanded(
+                            child: Text(
+                              '${monthNames[_period.month - 1]} ${_period.year}',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
-                            for (final a in accounts)
+                          ),
+                          IconButton(
+                            icon: Icon(ic(Icons.chevron_right)),
+                            onPressed: () =>
+                                setState(() => _period = _period.next),
+                          ),
+                        ],
+                      ),
+                      if (accounts.length > 1)
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            children: [
                               Padding(
                                 padding: const EdgeInsets.only(right: 8),
                                 child: FilterChip(
-                                  label: Text(a.name),
-                                  selected: _accountId == a.id,
-                                  onSelected: (on) => setState(
-                                    () => _accountId = on ? a.id : null,
+                                  label: const Text('Tutti'),
+                                  selected: _accountId == null,
+                                  onSelected: (_) =>
+                                      setState(() => _accountId = null),
+                                ),
+                              ),
+                              for (final a in accounts)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: FilterChip(
+                                    label: Text(a.name),
+                                    selected: _accountId == a.id,
+                                    onSelected: (on) => setState(
+                                      () => _accountId = on ? a.id : null,
+                                    ),
                                   ),
                                 ),
+                            ],
+                          ),
+                        ),
+                      // Due righe di schede colorate: tre voci sopra, residuo e messo da parte sotto.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                        child: Column(
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _stat(
+                                    'Entrate',
+                                    formatCents(income),
+                                    Colors.blue,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _stat(
+                                    'Uscite',
+                                    formatCents(totalExp),
+                                    Colors.red,
+                                    sub: totalBudget > 0
+                                        ? 'su ${formatCents(totalBudget)}'
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _stat(
+                                    'Uscite previste',
+                                    formatCents(plannedExp),
+                                    Colors.orange,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                _stat(
+                                  'Residuo del mese',
+                                  '${diff > 0 ? '+' : ''}${formatCents(diff)}',
+                                  diff < 0 ? Colors.red : Colors.green,
+                                  big: true,
+                                  solid: diff < 0,
+                                ),
+                                const SizedBox(width: 8),
+                                _stat(
+                                  'Messo da parte',
+                                  formatCents(setAside),
+                                  Colors.deepPurple,
+                                  big: true,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (shown.isNotEmpty)
+                        SpendingPie(slices: shown, format: formatCents),
+                      const Divider(height: 1),
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.only(bottom: 32),
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: Text('Uscite per categoria'),
+                            ),
+                            // Le categorie a zero restano nascoste, salvo quelle con un budget impostato.
+                            for (final c in expCats)
+                              if (sum('expense', c.id) > 0 ||
+                                  (budgets[c.id]?.amountCents ?? 0) > 0)
+                                _row(
+                                  c,
+                                  sum('expense', c.id),
+                                  budgets[c.id],
+                                  scheme,
+                                  colorOf[c.id]!,
+                                ),
+                            if (uncategorizedExp > 0)
+                              ListTile(
+                                title: const Text('Senza categoria'),
+                                trailing: Text(formatCents(uncategorizedExp)),
+                              ),
+                            const Divider(),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                              child: Text('Entrate per categoria'),
+                            ),
+                            for (final c in incCats)
+                              if (incomeOf(c.id) > 0)
+                                ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor:
+                                        (categoryColor(c) ?? scheme.primary)
+                                            .withValues(alpha: .14),
+                                    child: categoryGlyph(
+                                      c,
+                                      color: categoryColor(c) ?? scheme.primary,
+                                    ),
+                                  ),
+                                  title: Text(c.name),
+                                  subtitle: plannedNote(c.id),
+                                  trailing: Text(formatCents(incomeOf(c.id))),
+                                ),
+                            if (incomeOf(null) > 0)
+                              ListTile(
+                                title: const Text('Senza categoria'),
+                                subtitle: plannedNote(null),
+                                trailing: Text(formatCents(incomeOf(null))),
                               ),
                           ],
                         ),
                       ),
-                    // Due righe di schede colorate: tre voci sopra, residuo e messo da parte sotto.
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                      child: Column(
-                        children: [
-                          IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _stat(
-                                  'Entrate',
-                                  formatCents(income),
-                                  Colors.blue,
-                                ),
-                                const SizedBox(width: 8),
-                                _stat(
-                                  'Uscite',
-                                  formatCents(totalExp),
-                                  Colors.red,
-                                  sub: totalBudget > 0
-                                      ? 'su ${formatCents(totalBudget)}'
-                                      : null,
-                                ),
-                                const SizedBox(width: 8),
-                                _stat(
-                                  'Uscite previste',
-                                  formatCents(plannedExp),
-                                  Colors.orange,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              _stat(
-                                'Residuo del mese',
-                                '${diff > 0 ? '+' : ''}${formatCents(diff)}',
-                                diff < 0 ? Colors.red : Colors.green,
-                                big: true,
-                                solid: diff < 0,
-                              ),
-                              const SizedBox(width: 8),
-                              _stat(
-                                'Messo da parte',
-                                formatCents(setAside),
-                                Colors.deepPurple,
-                                big: true,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (shown.isNotEmpty)
-                      SpendingPie(slices: shown, format: formatCents),
-                    const Divider(height: 1),
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 32),
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: Text('Uscite per categoria'),
-                          ),
-                          // Le categorie a zero restano nascoste, salvo quelle con un budget impostato.
-                          for (final c in expCats)
-                            if (sum('expense', c.id) > 0 ||
-                                (budgets[c.id]?.amountCents ?? 0) > 0)
-                              _row(
-                                c,
-                                sum('expense', c.id),
-                                budgets[c.id],
-                                scheme,
-                                colorOf[c.id]!,
-                              ),
-                          if (uncategorizedExp > 0)
-                            ListTile(
-                              title: const Text('Senza categoria'),
-                              trailing: Text(formatCents(uncategorizedExp)),
-                            ),
-                          const Divider(),
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                            child: Text('Entrate per categoria'),
-                          ),
-                          for (final c in incCats)
-                            if (incomeOf(c.id) > 0)
-                              ListTile(
-                                leading: CircleAvatar(
-                                  backgroundColor:
-                                      (categoryColor(c) ?? scheme.primary)
-                                          .withValues(alpha: .14),
-                                  child: categoryGlyph(
-                                    c,
-                                    color: categoryColor(c) ?? scheme.primary,
-                                  ),
-                                ),
-                                title: Text(c.name),
-                                subtitle: plannedNote(c.id),
-                                trailing: Text(formatCents(incomeOf(c.id))),
-                              ),
-                          if (incomeOf(null) > 0)
-                            ListTile(
-                              title: const Text('Senza categoria'),
-                              subtitle: plannedNote(null),
-                              trailing: Text(formatCents(incomeOf(null))),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),
@@ -399,6 +404,18 @@ class _BudgetPageState extends State<BudgetPage> {
         ),
       ),
     );
+  }
+
+  /// Swipe sul telefono: a sinistra passa al conto dopo, a destra a quello prima
+  /// (ordine: "Tutti" e poi i conti del report).
+  void _swipeAccount(List<Account> accounts, double velocity) {
+    if (velocity.abs() < 250 || accounts.length < 2) return;
+    final cur = _accountId == null
+        ? 0
+        : accounts.indexWhere((a) => a.id == _accountId) + 1;
+    final next = (cur + (velocity < 0 ? 1 : -1)).clamp(0, accounts.length);
+    if (next == cur) return;
+    setState(() => _accountId = next == 0 ? null : accounts[next - 1].id);
   }
 
   /// Una cifra del riepilogo, su una scheda tinta del colore [base].

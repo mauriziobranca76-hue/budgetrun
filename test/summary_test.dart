@@ -165,4 +165,46 @@ void main() {
     expect(s.projectedNetCents, -70000); // con la spesa prevista
     expect(s.isPositive, isFalse);
   });
+
+  test(
+    'messo da parte: il giroconto segnato si scala dal mese, anche se previsto',
+    () {
+      final s = summarize(const [
+        TxLite(
+          kind: TxKind.income,
+          accountId: 'bank',
+          amountCents: 200000,
+          period: p,
+        ),
+        TxLite(
+          kind: TxKind.transfer,
+          accountId: 'bank',
+          toAccountId: 'sella',
+          amountCents: 100000,
+          period: p,
+          saving: true,
+        ),
+        TxLite(
+          kind: TxKind.transfer,
+          accountId: 'bank',
+          toAccountId: 'sella',
+          amountCents: 30000,
+          period: p,
+          planned: true,
+          saving: true,
+        ),
+        // Giroconto normale (non segnato): non cambia il residuo.
+        TxLite(
+          kind: TxKind.transfer,
+          accountId: 'bank',
+          toAccountId: 'sella',
+          amountCents: 5000,
+          period: p,
+        ),
+      ], period: p);
+      expect(s.savingCents, 100000);
+      expect(s.plannedSavingCents, 30000);
+      expect(s.projectedNetCents, 70000); // 2000 - 1000 - 300
+    },
+  );
 }
