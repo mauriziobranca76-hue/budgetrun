@@ -119,7 +119,9 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Accounts, Categories, Transactions, Budgets, Recurrings, Settings])
+@DriftDatabase(
+  tables: [Accounts, Categories, Transactions, Budgets, Recurrings, Settings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
   AppDatabase.forTesting(super.e);
@@ -129,23 +131,29 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) => m.createAll(),
-        onUpgrade: (m, from, to) async {
-          if (from < 2) await m.createTable(recurrings);
-          if (from == 3) await m.addColumn(transactions, transactions.holdPlanned);
-          if (from < 5) {
-            await m.addColumn(categories, categories.icon);
-            await m.addColumn(categories, categories.color);
-          }
-          if (from < 3) {
-            await m.addColumn(transactions, transactions.planned);
-            // I movimenti già segnati nel futuro diventano "previsti".
-            await m.addColumn(transactions, transactions.holdPlanned);
-            await (update(transactions)..where((t) => t.date.isBiggerThanValue(DateTime.now()))).write(
-                TransactionsCompanion(planned: const Value(true), updatedAt: Value(now())));
-          }
-        },
-      );
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(recurrings);
+      if (from == 3) await m.addColumn(transactions, transactions.holdPlanned);
+      if (from < 5) {
+        await m.addColumn(categories, categories.icon);
+        await m.addColumn(categories, categories.color);
+      }
+      if (from < 3) {
+        await m.addColumn(transactions, transactions.planned);
+        // I movimenti già segnati nel futuro diventano "previsti".
+        await m.addColumn(transactions, transactions.holdPlanned);
+        await (update(
+          transactions,
+        )..where((t) => t.date.isBiggerThanValue(DateTime.now()))).write(
+          TransactionsCompanion(
+            planned: const Value(true),
+            updatedAt: Value(now()),
+          ),
+        );
+      }
+    },
+  );
 
   static int now() => DateTime.now().toUtc().millisecondsSinceEpoch;
 
@@ -153,109 +161,173 @@ class AppDatabase extends _$AppDatabase {
 
   static const defaultStartDay = 26;
 
-  Stream<int> watchStartDay() => (select(settings)..where((s) => s.key.equals('startDay')))
-      .watchSingleOrNull()
-      .map((r) => int.tryParse(r?.value ?? '') ?? defaultStartDay);
+  Stream<int> watchStartDay() =>
+      (select(settings)..where((s) => s.key.equals('startDay')))
+          .watchSingleOrNull()
+          .map((r) => int.tryParse(r?.value ?? '') ?? defaultStartDay);
 
   Future<void> setStartDay(int day) => into(settings).insertOnConflictUpdate(
-        SettingsCompanion.insert(key: 'startDay', value: '$day', updatedAt: now()),
-      );
+    SettingsCompanion.insert(key: 'startDay', value: '$day', updatedAt: now()),
+  );
 
   /// Impostazione generica (testo) per chiave; null se non esiste.
-  Stream<String?> watchSetting(String key) =>
-      (select(settings)..where((s) => s.key.equals(key))).watchSingleOrNull().map((r) => r?.value);
+  Stream<String?> watchSetting(String key) => (select(
+    settings,
+  )..where((s) => s.key.equals(key))).watchSingleOrNull().map((r) => r?.value);
 
-  Future<void> setSetting(String key, String value) =>
-      into(settings).insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value, updatedAt: now()));
+  Future<void> setSetting(String key, String value) => into(settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(key: key, value: value, updatedAt: now()),
+      );
 
   /// Conto mostrato all'apertura dell'app e proposto nei nuovi movimenti (null = tutti).
-  Stream<String?> watchDefaultAccount() => (select(settings)..where((s) => s.key.equals('defaultAccount')))
-      .watchSingleOrNull()
-      .map((r) => (r?.value ?? '').isEmpty ? null : r!.value);
+  Stream<String?> watchDefaultAccount() =>
+      (select(settings)..where((s) => s.key.equals('defaultAccount')))
+          .watchSingleOrNull()
+          .map((r) => (r?.value ?? '').isEmpty ? null : r!.value);
 
   Future<String?> defaultAccount() => watchDefaultAccount().first;
 
-  Future<void> setDefaultAccount(String? id) => into(settings).insertOnConflictUpdate(
-        SettingsCompanion.insert(key: 'defaultAccount', value: id ?? '', updatedAt: now()),
+  Future<void> setDefaultAccount(String? id) => into(settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(
+          key: 'defaultAccount',
+          value: id ?? '',
+          updatedAt: now(),
+        ),
       );
 
   // ---- conti
 
-  Stream<List<Account>> watchAccounts() => (select(accounts)
-        ..where((a) => a.deleted.equals(false))
-        ..orderBy([(a) => OrderingTerm.asc(a.sortOrder), (a) => OrderingTerm.asc(a.name)]))
-      .watch();
+  Stream<List<Account>> watchAccounts() =>
+      (select(accounts)
+            ..where((a) => a.deleted.equals(false))
+            ..orderBy([
+              (a) => OrderingTerm.asc(a.sortOrder),
+              (a) => OrderingTerm.asc(a.name),
+            ]))
+          .watch();
 
-  Future<void> upsertAccount(AccountsCompanion a) => into(accounts).insertOnConflictUpdate(a);
+  Future<void> upsertAccount(AccountsCompanion a) =>
+      into(accounts).insertOnConflictUpdate(a);
 
-  Future<void> deleteAccount(String id) => (update(accounts)..where((a) => a.id.equals(id)))
-      .write(AccountsCompanion(deleted: const Value(true), updatedAt: Value(now())));
+  Future<void> deleteAccount(String id) =>
+      (update(accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(deleted: const Value(true), updatedAt: Value(now())),
+      );
 
   // ---- categorie
 
-  Stream<List<Category>> watchCategories() => (select(categories)
-        ..where((c) => c.deleted.equals(false))
-        ..orderBy([(c) => OrderingTerm.asc(c.name)]))
-      .watch();
+  Stream<List<Category>> watchCategories() =>
+      (select(categories)
+            ..where((c) => c.deleted.equals(false))
+            ..orderBy([(c) => OrderingTerm.asc(c.name)]))
+          .watch();
 
-  Future<void> upsertCategory(CategoriesCompanion c) => into(categories).insertOnConflictUpdate(c);
+  Future<void> upsertCategory(CategoriesCompanion c) =>
+      into(categories).insertOnConflictUpdate(c);
 
   /// Una tantum: rimette "adesso" come orario delle categorie con icona o colore, così la versione con
   /// le icone vince su un'eventuale copia senza icona arrivata da Drive con lo stesso orario.
   Future<void> touchStyledCategories() async {
     if ((await watchSetting('iconsTouch').first) == 'done') return;
-    final rows = await (select(categories)..where((c) => c.deleted.equals(false) & (c.icon.isNotNull() | c.color.isNotNull()))).get();
+    final rows =
+        await (select(categories)..where(
+              (c) =>
+                  c.deleted.equals(false) &
+                  (c.icon.isNotNull() | c.color.isNotNull()),
+            ))
+            .get();
     for (final c in rows) {
-      await (update(categories)..where((x) => x.id.equals(c.id))).write(CategoriesCompanion(updatedAt: Value(now())));
+      await (update(categories)..where((x) => x.id.equals(c.id))).write(
+        CategoriesCompanion(updatedAt: Value(now())),
+      );
     }
     await setSetting('iconsTouch', 'done');
   }
 
-  Future<void> deleteCategory(String id) => (update(categories)..where((c) => c.id.equals(id)))
-      .write(CategoriesCompanion(deleted: const Value(true), updatedAt: Value(now())));
+  Future<void> deleteCategory(String id) =>
+      (update(categories)..where((c) => c.id.equals(id))).write(
+        CategoriesCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(now()),
+        ),
+      );
 
   // ---- movimenti
 
-  Stream<List<Transaction>> watchTransactions() => (select(transactions)
-        ..where((t) => t.deleted.equals(false))
-        ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.updatedAt)]))
-      .watch();
+  Stream<List<Transaction>> watchTransactions() =>
+      (select(transactions)
+            ..where((t) => t.deleted.equals(false))
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.date),
+              (t) => OrderingTerm.desc(t.updatedAt),
+            ]))
+          .watch();
 
-  Future<void> upsertTransaction(TransactionsCompanion t) => into(transactions).insertOnConflictUpdate(t);
+  Future<void> upsertTransaction(TransactionsCompanion t) =>
+      into(transactions).insertOnConflictUpdate(t);
 
   /// Conferma un movimento previsto: da ora conta in entrate, uscite e saldo.
-  Future<void> confirmTransaction(String id) => (update(transactions)..where((t) => t.id.equals(id)))
-      .write(TransactionsCompanion(planned: const Value(false), holdPlanned: const Value(false), updatedAt: Value(now())));
+  Future<void> confirmTransaction(String id) =>
+      (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          planned: const Value(false),
+          holdPlanned: const Value(false),
+          updatedAt: Value(now()),
+        ),
+      );
 
   /// Annulla una conferma: torna previsto e non viene riconfermato in automatico.
-  Future<void> unconfirmTransaction(String id) => (update(transactions)..where((t) => t.id.equals(id)))
-      .write(TransactionsCompanion(planned: const Value(true), holdPlanned: const Value(true), updatedAt: Value(now())));
+  Future<void> unconfirmTransaction(String id) =>
+      (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          planned: const Value(true),
+          holdPlanned: const Value(true),
+          updatedAt: Value(now()),
+        ),
+      );
 
-  Future<void> deleteTransaction(String id) => (update(transactions)..where((t) => t.id.equals(id)))
-      .write(TransactionsCompanion(deleted: const Value(true), updatedAt: Value(now())));
+  Future<void> deleteTransaction(String id) =>
+      (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(now()),
+        ),
+      );
 
   // ---- ricorrenti
 
   Stream<List<Recurring>> watchRecurrings() =>
       (select(recurrings)..where((r) => r.deleted.equals(false))).watch();
 
-  Future<void> upsertRecurring(RecurringsCompanion r) => into(recurrings).insertOnConflictUpdate(r);
+  Future<void> upsertRecurring(RecurringsCompanion r) =>
+      into(recurrings).insertOnConflictUpdate(r);
 
-  Future<void> deleteRecurring(String id) => (update(recurrings)..where((r) => r.id.equals(id)))
-      .write(RecurringsCompanion(deleted: const Value(true), updatedAt: Value(now())));
+  Future<void> deleteRecurring(String id) =>
+      (update(recurrings)..where((r) => r.id.equals(id))).write(
+        RecurringsCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(now()),
+        ),
+      );
 
   // ---- budget
 
   Stream<List<Budget>> watchBudgets() =>
       (select(budgets)..where((b) => b.deleted.equals(false))).watch();
 
-  Future<void> upsertBudget(BudgetsCompanion b) => into(budgets).insertOnConflictUpdate(b);
+  Future<void> upsertBudget(BudgetsCompanion b) =>
+      into(budgets).insertOnConflictUpdate(b);
 
   /// Si attiva a ogni modifica locale o remota dei dati.
-  Stream<void> get anyChange => tableUpdates(TableUpdateQuery.onAllTables(allTables));
+  Stream<void> get anyChange =>
+      tableUpdates(TableUpdateQuery.onAllTables(allTables));
 }
 
 LazyDatabase _open() => LazyDatabase(() async {
-      final dir = await getApplicationSupportDirectory();
-      return NativeDatabase.createInBackground(File(p.join(dir.path, 'budgetrun.sqlite')));
-    });
+  final dir = await getApplicationSupportDirectory();
+  return NativeDatabase.createInBackground(
+    File(p.join(dir.path, 'budgetrun.sqlite')),
+  );
+});

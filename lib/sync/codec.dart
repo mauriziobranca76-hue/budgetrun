@@ -4,7 +4,8 @@ import 'dart:io';
 import 'snapshot.dart';
 
 /// Fotografia -> byte compressi (gzip) da salvare su Drive.
-List<int> encodeSnapshot(Snapshot s) => gzip.encode(utf8.encode(jsonEncode({'version': 1, ...s})));
+List<int> encodeSnapshot(Snapshot s) =>
+    gzip.encode(utf8.encode(jsonEncode({'version': 1, ...s})));
 
 /// Byte letti da Drive -> fotografia. Accetta anche JSON non compresso (formato
 /// precedente), riconosciuto dai due byte iniziali di gzip (1f 8b).
@@ -16,7 +17,13 @@ Snapshot decodeSnapshot(List<int> bytes) {
     for (final k in tableKeys.keys)
       k: [
         for (final r in (j[k] as List? ?? const []))
-          {if (k == 'transactions') ...{'planned': false, 'holdPlanned': false}, ...Map<String, dynamic>.from(r as Map)},
+          {
+            if (k == 'transactions') ...{
+              'planned': false,
+              'holdPlanned': false,
+            },
+            ...Map<String, dynamic>.from(r as Map),
+          },
       ],
   };
 }

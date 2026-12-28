@@ -35,25 +35,25 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   SearchFilters get _filters => SearchFilters(
-        text: _text.text,
-        accountId: _accountId,
-        categoryId: _categoryId,
-        kind: _kind,
-        from: _range?.start,
-        to: _range?.end,
-        amountCents: _amount.text.trim().isEmpty ? null : parseCents(_amount.text),
-        tolerance: _tolerance,
-        includePlanned: _includePlanned,
-      );
+    text: _text.text,
+    accountId: _accountId,
+    categoryId: _categoryId,
+    kind: _kind,
+    from: _range?.start,
+    to: _range?.end,
+    amountCents: _amount.text.trim().isEmpty ? null : parseCents(_amount.text),
+    tolerance: _tolerance,
+    includePlanned: _includePlanned,
+  );
 
   void _reset() => setState(() {
-        _text.clear();
-        _amount.clear();
-        _accountId = _categoryId = _kind = null;
-        _range = null;
-        _tolerance = 0.10;
-        _includePlanned = true;
-      });
+    _text.clear();
+    _amount.clear();
+    _accountId = _categoryId = _kind = null;
+    _range = null;
+    _tolerance = 0.10;
+    _includePlanned = true;
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -74,15 +74,24 @@ class _SearchPageState extends State<SearchPage> {
               final cats = cSnap.data ?? const <Category>[];
               final accNames = {for (final a in accounts) a.id: a.name};
               final catNames = {for (final c in cats) c.id: c.name};
-              final results = searchTransactions(tSnap.data ?? const [], _filters,
-                  accountNames: accNames, categoryNames: catNames);
+              final results = searchTransactions(
+                tSnap.data ?? const [],
+                _filters,
+                accountNames: accNames,
+                categoryNames: catNames,
+              );
               var exp = 0, inc = 0;
               for (final t in results) {
                 if (t.kind == 'expense') exp += t.amountCents;
                 if (t.kind == 'income') inc += t.amountCents;
               }
               final scheme = Theme.of(context).colorScheme;
-              final catList = cats.where((c) => _kind == null || _kind == 'transfer' || c.kind == _kind).toList();
+              final catList = cats
+                  .where(
+                    (c) =>
+                        _kind == null || _kind == 'transfer' || c.kind == _kind,
+                  )
+                  .toList();
 
               return Column(
                 children: [
@@ -96,9 +105,16 @@ class _SearchPageState extends State<SearchPage> {
                         hintText: 'Cerca in note, categorie e conti',
                         prefixIcon: Icon(ic(Icons.search)),
                         suffixIcon: IconButton(
-                          tooltip: _filtersOpen ? 'Nascondi filtri' : 'Mostra filtri',
-                          icon: Icon(_filtersOpen ? ic(Icons.filter_list_off) : ic(Icons.filter_list)),
-                          onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+                          tooltip: _filtersOpen
+                              ? 'Nascondi filtri'
+                              : 'Mostra filtri',
+                          icon: Icon(
+                            _filtersOpen
+                                ? ic(Icons.filter_list_off)
+                                : ic(Icons.filter_list),
+                          ),
+                          onPressed: () =>
+                              setState(() => _filtersOpen = !_filtersOpen),
                         ),
                       ),
                     ),
@@ -134,12 +150,23 @@ class _SearchPageState extends State<SearchPage> {
                                 child: DropdownButtonFormField<String?>(
                                   initialValue: _accountId,
                                   isExpanded: true,
-                                  decoration: const InputDecoration(labelText: 'Conto', isDense: true),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Conto',
+                                    isDense: true,
+                                  ),
                                   items: [
-                                    const DropdownMenuItem<String?>(value: null, child: Text('Tutti')),
-                                    for (final a in accounts) DropdownMenuItem<String?>(value: a.id, child: Text(a.name)),
+                                    const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('Tutti'),
+                                    ),
+                                    for (final a in accounts)
+                                      DropdownMenuItem<String?>(
+                                        value: a.id,
+                                        child: Text(a.name),
+                                      ),
                                   ],
-                                  onChanged: (v) => setState(() => _accountId = v),
+                                  onChanged: (v) =>
+                                      setState(() => _accountId = v),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -148,12 +175,23 @@ class _SearchPageState extends State<SearchPage> {
                                   key: ValueKey('cat-$_kind'),
                                   initialValue: _categoryId,
                                   isExpanded: true,
-                                  decoration: const InputDecoration(labelText: 'Categoria', isDense: true),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Categoria',
+                                    isDense: true,
+                                  ),
                                   items: [
-                                    const DropdownMenuItem<String?>(value: null, child: Text('Tutte')),
-                                    for (final c in catList) DropdownMenuItem<String?>(value: c.id, child: categoryLabel(context, c)),
+                                    const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('Tutte'),
+                                    ),
+                                    for (final c in catList)
+                                      DropdownMenuItem<String?>(
+                                        value: c.id,
+                                        child: categoryLabel(context, c),
+                                      ),
                                   ],
-                                  onChanged: (v) => setState(() => _categoryId = v),
+                                  onChanged: (v) =>
+                                      setState(() => _categoryId = v),
                                 ),
                               ),
                             ],
@@ -165,8 +203,15 @@ class _SearchPageState extends State<SearchPage> {
                                 child: TextField(
                                   controller: _amount,
                                   onChanged: (_) => setState(() {}),
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: const InputDecoration(labelText: 'Importo circa', suffixText: '€', isDense: true),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                        decimal: true,
+                                      ),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Importo circa',
+                                    suffixText: '€',
+                                    isDense: true,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -174,12 +219,29 @@ class _SearchPageState extends State<SearchPage> {
                                 width: 120,
                                 child: DropdownButtonFormField<double>(
                                   initialValue: _tolerance,
-                                  decoration: const InputDecoration(labelText: 'Margine', isDense: true),
+                                  decoration: const InputDecoration(
+                                    labelText: 'Margine',
+                                    isDense: true,
+                                  ),
                                   items: [
-                                    for (final t in const [0.0, 0.05, 0.10, 0.25, 0.50])
-                                      DropdownMenuItem(value: t, child: Text(t == 0 ? 'Esatto' : '± ${(t * 100).round()}%')),
+                                    for (final t in const [
+                                      0.0,
+                                      0.05,
+                                      0.10,
+                                      0.25,
+                                      0.50,
+                                    ])
+                                      DropdownMenuItem(
+                                        value: t,
+                                        child: Text(
+                                          t == 0
+                                              ? 'Esatto'
+                                              : '± ${(t * 100).round()}%',
+                                        ),
+                                      ),
                                   ],
-                                  onChanged: (v) => setState(() => _tolerance = v ?? 0.10),
+                                  onChanged: (v) =>
+                                      setState(() => _tolerance = v ?? 0.10),
                                 ),
                               ),
                             ],
@@ -190,7 +252,11 @@ class _SearchPageState extends State<SearchPage> {
                               Expanded(
                                 child: OutlinedButton.icon(
                                   icon: Icon(ic(Icons.date_range), size: 18),
-                                  label: Text(_range == null ? 'Qualsiasi data' : '${df.format(_range!.start)} – ${df.format(_range!.end)}'),
+                                  label: Text(
+                                    _range == null
+                                        ? 'Qualsiasi data'
+                                        : '${df.format(_range!.start)} – ${df.format(_range!.end)}',
+                                  ),
                                   onPressed: () async {
                                     final r = await showDateRangePicker(
                                       context: context,
@@ -203,7 +269,12 @@ class _SearchPageState extends State<SearchPage> {
                                 ),
                               ),
                               if (_range != null)
-                                IconButton(tooltip: 'Togli date', icon: Icon(ic(Icons.close)), onPressed: () => setState(() => _range = null)),
+                                IconButton(
+                                  tooltip: 'Togli date',
+                                  icon: Icon(ic(Icons.close)),
+                                  onPressed: () =>
+                                      setState(() => _range = null),
+                                ),
                             ],
                           ),
                           SwitchListTile(
@@ -211,21 +282,47 @@ class _SearchPageState extends State<SearchPage> {
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Includi i movimenti previsti'),
                             value: _includePlanned,
-                            onChanged: (v) => setState(() => _includePlanned = v),
+                            onChanged: (v) =>
+                                setState(() => _includePlanned = v),
                           ),
                         ],
                       ),
                     ),
                   Container(
                     margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Row(
                       children: [
-                        Expanded(child: Text(results.length == 1 ? '1 risultato' : '${results.length} risultati', style: const TextStyle(fontWeight: FontWeight.w600))),
-                        Text('Uscite ${formatCents(exp)}', style: TextStyle(color: scheme.error, fontWeight: FontWeight.w600)),
+                        Expanded(
+                          child: Text(
+                            results.length == 1
+                                ? '1 risultato'
+                                : '${results.length} risultati',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        Text(
+                          'Uscite ${formatCents(exp)}',
+                          style: TextStyle(
+                            color: scheme.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(width: 12),
-                        Text('Entrate ${formatCents(inc)}', style: TextStyle(color: Colors.green.shade700, fontWeight: FontWeight.w600)),
+                        Text(
+                          'Entrate ${formatCents(inc)}',
+                          style: TextStyle(
+                            color: Colors.green.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -234,34 +331,91 @@ class _SearchPageState extends State<SearchPage> {
                         ? const Center(child: Text('Nessun movimento trovato'))
                         : ListView.builder(
                             padding: const EdgeInsets.only(bottom: 24),
-                            itemCount: results.length > 300 ? 300 : results.length,
+                            itemCount: results.length > 300
+                                ? 300
+                                : results.length,
                             itemBuilder: (context, i) {
                               final t = results[i];
                               final isIn = t.kind == 'income';
                               final isTr = t.kind == 'transfer';
-                              final color = isTr ? scheme.primary : (isIn ? Colors.green.shade700 : scheme.error);
-                              final where = isTr ? '${accNames[t.accountId] ?? '?'} → ${accNames[t.toAccountId] ?? '?'}' : (accNames[t.accountId] ?? '?');
+                              final color = isTr
+                                  ? scheme.primary
+                                  : (isIn
+                                        ? Colors.green.shade700
+                                        : scheme.error);
+                              final where = isTr
+                                  ? '${accNames[t.accountId] ?? '?'} → ${accNames[t.toAccountId] ?? '?'}'
+                                  : (accNames[t.accountId] ?? '?');
                               final cat = catNames[t.categoryId];
-                              final catObj = cats.where((c) => c.id == t.categoryId).firstOrNull;
-                              final icoColor = (isTr ? null : categoryColor(catObj)) ?? color;
+                              final catObj = cats
+                                  .where((c) => c.id == t.categoryId)
+                                  .firstOrNull;
+                              final icoColor =
+                                  (isTr ? null : categoryColor(catObj)) ??
+                                  color;
                               return Card(
-                                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 3,
+                                ),
                                 child: ListTile(
-                                  leading: (!isTr && emojiOf(catObj) != null) ? categoryGlyph(catObj, color: t.planned ? Theme.of(context).colorScheme.outline : icoColor) : Icon(((isTr ? null : categoryIconData(catObj)) ?? (isTr ? ic(Icons.swap_horiz) : (isIn ? ic(Icons.south_west) : ic(Icons.north_east)))), color: t.planned ? Theme.of(context).colorScheme.outline : icoColor),
-                                  title: Text(t.note.isEmpty ? (cat ?? where) : t.note),
-                                  subtitle: Text('${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}'),
-                                  trailing: Text('${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',
-                                      style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+                                  leading: (!isTr && emojiOf(catObj) != null)
+                                      ? categoryGlyph(
+                                          catObj,
+                                          color: t.planned
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .outline
+                                              : icoColor,
+                                        )
+                                      : Icon(
+                                          ((isTr
+                                                  ? null
+                                                  : categoryIconData(catObj)) ??
+                                              (isTr
+                                                  ? ic(Icons.swap_horiz)
+                                                  : (isIn
+                                                        ? ic(Icons.south_west)
+                                                        : ic(
+                                                            Icons.north_east,
+                                                          )))),
+                                          color: t.planned
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .outline
+                                              : icoColor,
+                                        ),
+                                  title: Text(
+                                    t.note.isEmpty ? (cat ?? where) : t.note,
+                                  ),
+                                  subtitle: Text(
+                                    '${DateFormat('d MMM y', 'it_IT').format(t.date)} · $where${cat != null ? ' · $cat' : ''}${t.planned ? ' · previsto' : ''}',
+                                  ),
+                                  trailing: Text(
+                                    '${isTr ? '' : (isIn ? '+' : '−')}${formatCents(t.amountCents)}',
+                                    style: TextStyle(
+                                      color: color,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   onTap: () async {
-                                    final startDay = await db.watchStartDay().first;
+                                    final startDay = await db
+                                        .watchStartDay()
+                                        .first;
                                     if (!context.mounted) return;
                                     Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) => TxForm(
-                                                startDay: startDay,
-                                                defaultPeriod: Period.forDate(t.date, startDay: startDay),
-                                                existing: t)));
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => TxForm(
+                                          startDay: startDay,
+                                          defaultPeriod: Period.forDate(
+                                            t.date,
+                                            startDay: startDay,
+                                          ),
+                                          existing: t,
+                                        ),
+                                      ),
+                                    );
                                   },
                                 ),
                               );
@@ -271,7 +425,10 @@ class _SearchPageState extends State<SearchPage> {
                   if (results.length > 300)
                     Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Text('Mostrati i primi 300: restringi la ricerca.', style: Theme.of(context).textTheme.bodySmall),
+                      child: Text(
+                        'Mostrati i primi 300: restringi la ricerca.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                 ],
               );

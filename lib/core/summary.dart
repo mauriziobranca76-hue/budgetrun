@@ -55,7 +55,8 @@ class PeriodSummary {
   int get netCents => incomeCents - expenseCents;
 
   /// Saldo del mese comprese le entrate e uscite previste: come chiuderà il mese.
-  int get projectedNetCents => netCents + plannedIncomeCents - plannedExpenseCents;
+  int get projectedNetCents =>
+      netCents + plannedIncomeCents - plannedExpenseCents;
 
   /// Il mese è in positivo contando anche i movimenti previsti.
   bool get isPositive => projectedNetCents >= 0;
@@ -112,8 +113,15 @@ PeriodSummary summarize(
 /// Saldo di un conto: saldo iniziale + i suoi movimenti. Con [asOf] si contano solo
 /// quelli fino a quel giorno compreso: i movimenti futuri già segnati (spese note del
 /// mese dopo) non cambiano il saldo di oggi.
-int accountBalance(String accountId, int initialCents, Iterable<TxLite> txs, {DateTime? asOf}) {
-  final limit = asOf == null ? null : DateTime(asOf.year, asOf.month, asOf.day, 23, 59, 59);
+int accountBalance(
+  String accountId,
+  int initialCents,
+  Iterable<TxLite> txs, {
+  DateTime? asOf,
+}) {
+  final limit = asOf == null
+      ? null
+      : DateTime(asOf.year, asOf.month, asOf.day, 23, 59, 59);
   var b = initialCents;
   for (final t in txs) {
     if (t.planned) continue;

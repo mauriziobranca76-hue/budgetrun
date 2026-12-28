@@ -102,7 +102,11 @@ class SyncService extends ChangeNotifier {
   Future<void> _syncOnce() async {
     final version = await _store.remoteVersion(); // richiesta minuscola
     // Niente è cambiato né su Drive né qui: non c'è nulla da fare.
-    if (version != null && version == _knownVersion && _cache != null && !_dirty) return;
+    if (version != null &&
+        version == _knownVersion &&
+        _cache != null &&
+        !_dirty)
+      return;
     _dirty = false; // le modifiche arrivate da ora in poi riaccendono il flag
 
     Snapshot? remote;

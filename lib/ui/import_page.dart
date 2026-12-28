@@ -10,6 +10,7 @@ import '../data/csv_import.dart';
 import '../data/database.dart';
 import '../main.dart';
 import 'app_icons.dart';
+import 'category_icons.dart';
 
 /// Importazione di movimenti da un file CSV (es. esportazione da Home Money o dalla banca).
 class ImportPage extends StatefulWidget {
@@ -34,7 +35,10 @@ class _ImportPageState extends State<ImportPage> {
       _error = null;
       _imported = null;
     });
-    final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['csv', 'txt']);
+    final picked = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['csv', 'txt'],
+    );
     if (picked.isEmpty) return;
     final f = picked.first;
     try {
@@ -43,7 +47,9 @@ class _ImportPageState extends State<ImportPage> {
       try {
         text = utf8.decode(bytes);
       } on FormatException {
-        text = latin1.decode(bytes); // molte esportazioni italiane non sono UTF-8
+        text = latin1.decode(
+          bytes,
+        ); // molte esportazioni italiane non sono UTF-8
       }
       setState(() {
         _fileName = f.name;
@@ -62,12 +68,22 @@ class _ImportPageState extends State<ImportPage> {
       final accounts = await db.watchAccounts().first;
       final cats = await db.watchCategories().first;
       final accByName = {for (final a in accounts) a.name.toLowerCase(): a.id};
-      final catByKey = {for (final c in cats) '${c.kind}|${c.name.toLowerCase()}': c.id};
+      final catByKey = {
+        for (final c in cats) '${c.kind}|${c.name.toLowerCase()}': c.id,
+      };
       final now = AppDatabase.now();
       final today = DateTime.now();
-      final endOfToday = DateTime(today.year, today.month, today.day, 23, 59, 59);
+      final endOfToday = DateTime(
+        today.year,
+        today.month,
+        today.day,
+        23,
+        59,
+        59,
+      );
       final seen = <String, int>{};
-      final createdAccounts = <String, int>{}; // id conto creato ora -> saldo iniziale (correzioni)
+      final createdAccounts =
+          <String, int>{}; // id conto creato ora -> saldo iniziale (correzioni)
       var count = 0, transfers = 0, adjusts = 0, skippedFuture = 0;
 
       // Trova il conto per nome; se non esiste lo crea (id stabile: reimportare non lo duplica).
@@ -78,10 +94,20 @@ class _ImportPageState extends State<ImportPage> {
         final id = 'imp-acc:$key';
         accByName[key] = id;
         createdAccounts[id] = 0;
-        await db.upsertAccount(AccountsCompanion.insert(id: id, name: name, sortOrder: const Value(50), updatedAt: now));
+        await db.upsertAccount(
+          AccountsCompanion.insert(
+            id: id,
+            name: name,
+            sortOrder: const Value(50),
+            updatedAt: now,
+          ),
+        );
         return id;
       }
 
+      final usedColors = <int?>[
+        for (final c in await db.watchCategories().first) c.color,
+      ];
       Future<String?> categoryFor(String? name, String kind) async {
         if (name == null) return null;
         final key = '$kind|${name.toLowerCase()}';
@@ -89,17 +115,32 @@ class _ImportPageState extends State<ImportPage> {
         if (id == null && _createMissing) {
           id = 'imp-cat:$key';
           catByKey[key] = id;
-          await db.upsertCategory(CategoriesCompanion.insert(id: id, name: name, kind: kind, updatedAt: now));
+          final color = freeCategoryColor(usedColors);
+          usedColors.add(color);
+          await db.upsertCategory(
+            CategoriesCompanion.insert(
+              id: id,
+              name: name,
+              kind: kind,
+              color: Value(color),
+              updatedAt: now,
+            ),
+          );
         }
         return id;
       }
 
       for (final r in result.rows) {
-        if (!_includeFuture && r.date.isAfter(DateTime(today.year, today.month, today.day, 23, 59, 59))) {
+        if (!_includeFuture &&
+            r.date.isAfter(
+              DateTime(today.year, today.month, today.day, 23, 59, 59),
+            )) {
           skippedFuture++;
           continue;
         }
-        final accId = r.account != null ? await accountFor(r.account!) : _accountId;
+        final accId = r.account != null
+            ? await accountFor(r.account!)
+            : _accountId;
         if (accId == null) continue;
 
         // Giroconto: la metà in uscita crea il movimento, quella in entrata si ignora.
@@ -108,19 +149,21 @@ class _ImportPageState extends State<ImportPage> {
           final toId = await accountFor(r.transferTo!);
           final base = r.stableId(0);
           final n = seen.update(base, (v) => v + 1, ifAbsent: () => 0);
-          await db.upsertTransaction(TransactionsCompanion(
-            id: Value(r.stableId(n)),
-            kind: const Value('transfer'),
-            accountId: Value(accId),
-            toAccountId: Value(toId),
-            amountCents: Value(r.cents.abs()),
-            date: Value(r.date),
-            period: Value(Period.forDate(r.date, startDay: startDay).key),
-            note: Value(r.note),
-            planned: Value(r.date.isAfter(endOfToday)),
-            updatedAt: Value(now),
-            deleted: const Value(false),
-          ));
+          await db.upsertTransaction(
+            TransactionsCompanion(
+              id: Value(r.stableId(n)),
+              kind: const Value('transfer'),
+              accountId: Value(accId),
+              toAccountId: Value(toId),
+              amountCents: Value(r.cents.abs()),
+              date: Value(r.date),
+              period: Value(Period.forDate(r.date, startDay: startDay).key),
+              note: Value(r.note),
+              planned: Value(r.date.isAfter(endOfToday)),
+              updatedAt: Value(now),
+              deleted: const Value(false),
+            ),
+          );
           transfers++;
           count++;
           continue;
@@ -138,30 +181,38 @@ class _ImportPageState extends State<ImportPage> {
         final catId = await categoryFor(r.category, kind);
         final base = r.stableId(0);
         final n = seen.update(base, (v) => v + 1, ifAbsent: () => 0);
-        await db.upsertTransaction(TransactionsCompanion(
-          id: Value(r.stableId(n)),
-          kind: Value(kind),
-          accountId: Value(accId),
-          categoryId: Value(catId),
-          amountCents: Value(r.cents.abs()),
-          date: Value(r.date),
-          period: Value(Period.forDate(r.date, startDay: startDay).key),
-          note: Value(r.note),
-          planned: Value(r.date.isAfter(endOfToday)),
-          updatedAt: Value(now),
-          deleted: const Value(false),
-        ));
+        await db.upsertTransaction(
+          TransactionsCompanion(
+            id: Value(r.stableId(n)),
+            kind: Value(kind),
+            accountId: Value(accId),
+            categoryId: Value(catId),
+            amountCents: Value(r.cents.abs()),
+            date: Value(r.date),
+            period: Value(Period.forDate(r.date, startDay: startDay).key),
+            note: Value(r.note),
+            planned: Value(r.date.isAfter(endOfToday)),
+            updatedAt: Value(now),
+            deleted: const Value(false),
+          ),
+        );
         count++;
       }
 
       for (final e in createdAccounts.entries) {
         if (e.value == 0) continue;
-        await (db.update(db.accounts)..where((a) => a.id.equals(e.key)))
-            .write(AccountsCompanion(initialCents: Value(e.value), updatedAt: Value(AppDatabase.now())));
+        await (db.update(db.accounts)..where((a) => a.id.equals(e.key))).write(
+          AccountsCompanion(
+            initialCents: Value(e.value),
+            updatedAt: Value(AppDatabase.now()),
+          ),
+        );
       }
-      setState(() => _imported =
-          '$count movimenti ($transfers giroconti)${adjusts > 0 ? ', $adjusts correzioni di saldo nel saldo iniziale' : ''}'
-          '${skippedFuture > 0 ? ', $skippedFuture futuri saltati' : ''}.');
+      setState(
+        () => _imported =
+            '$count movimenti ($transfers giroconti)${adjusts > 0 ? ', $adjusts correzioni di saldo nel saldo iniziale' : ''}'
+            '${skippedFuture > 0 ? ', $skippedFuture futuri saltati' : ''}.',
+      );
     } catch (e) {
       setState(() => _error = 'Importazione non riuscita: $e');
     } finally {
@@ -183,26 +234,47 @@ class _ImportPageState extends State<ImportPage> {
             'Riconosco anche Descrizione, Categoria e Conto. Importare due volte lo stesso file non crea duplicati.',
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: _pick, icon: Icon(ic(Icons.upload_file)), label: const Text('Scegli file')),
+          FilledButton.icon(
+            onPressed: _pick,
+            icon: Icon(ic(Icons.upload_file)),
+            label: const Text('Scegli file'),
+          ),
           if (_error != null)
-            Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           if (r != null) ...[
             const SizedBox(height: 16),
-            Text(_fileName ?? '', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              _fileName ?? '',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             if (r.columns.isEmpty || r.rows.isEmpty)
-              const Text('Non ho riconosciuto le colonne necessarie (Data e Importo). Controlla l\'intestazione del file.')
+              const Text(
+                'Non ho riconosciuto le colonne necessarie (Data e Importo). Controlla l\'intestazione del file.',
+              )
             else ...[
               Text('Righe valide: ${r.rows.length} · scartate: ${r.skipped}'),
               const SizedBox(height: 4),
-              Text('Colonne riconosciute: ${r.columns.entries.map((e) => '${e.key} ← "${e.value}"').join(', ')}',
-                  style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                'Colonne riconosciute: ${r.columns.entries.map((e) => '${e.key} ← "${e.value}"').join(', ')}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               const SizedBox(height: 12),
               for (final row in r.rows.take(5))
                 ListTile(
                   dense: true,
-                  title: Text(row.note.isEmpty ? '(senza descrizione)' : row.note),
-                  subtitle: Text('${row.date.day}/${row.date.month}/${row.date.year}${row.category != null ? ' · ${row.category}' : ''}'),
+                  title: Text(
+                    row.note.isEmpty ? '(senza descrizione)' : row.note,
+                  ),
+                  subtitle: Text(
+                    '${row.date.day}/${row.date.month}/${row.date.year}${row.category != null ? ' · ${row.category}' : ''}',
+                  ),
                   trailing: Text(formatCents(row.cents)),
                 ),
               if (r.rows.length > 5) Text('… e altre ${r.rows.length - 5}'),
@@ -215,8 +287,14 @@ class _ImportPageState extends State<ImportPage> {
                     _accountId ??= accs.isEmpty ? null : accs.first.id;
                     return DropdownButtonFormField<String>(
                       initialValue: _accountId,
-                      decoration: const InputDecoration(labelText: 'Importa nel conto', border: OutlineInputBorder()),
-                      items: [for (final a in accs) DropdownMenuItem(value: a.id, child: Text(a.name))],
+                      decoration: const InputDecoration(
+                        labelText: 'Importa nel conto',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        for (final a in accs)
+                          DropdownMenuItem(value: a.id, child: Text(a.name)),
+                      ],
                       onChanged: (v) => setState(() => _accountId = v),
                     );
                   },
@@ -224,7 +302,9 @@ class _ImportPageState extends State<ImportPage> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Importa anche i movimenti futuri'),
-                subtitle: const Text('Programmati dopo oggi: non cambiano il saldo attuale'),
+                subtitle: const Text(
+                  'Programmati dopo oggi: non cambiano il saldo attuale',
+                ),
                 value: _includeFuture,
                 onChanged: (v) => setState(() => _includeFuture = v),
               ),
@@ -236,13 +316,22 @@ class _ImportPageState extends State<ImportPage> {
               ),
               FilledButton.icon(
                 onPressed: _busy ? null : _import,
-                icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(ic(Icons.download_done)),
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(ic(Icons.download_done)),
                 label: Text('Importa ${r.rows.length} movimenti'),
               ),
             ],
           ],
           if (_imported != null)
-            Padding(padding: const EdgeInsets.only(top: 16), child: Text('Importati $_imported')),
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text('Importati $_imported'),
+            ),
         ],
       ),
     );

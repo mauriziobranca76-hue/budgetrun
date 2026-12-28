@@ -22,42 +22,74 @@ class SpendingPie extends StatelessWidget {
     final total = slices.fold<int>(0, (s, e) => s + e.cents);
     if (total <= 0) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
+    // Compatto: ciambella a sinistra e legenda a destra, così sta fisso in alto senza rubare la lista.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Row(
         children: [
           SizedBox(
-            height: 190,
-            width: 190,
+            height: 130,
+            width: 130,
             child: CustomPaint(
-              painter: _PiePainter(slices, total, Theme.of(context).colorScheme.surface),
+              painter: _PiePainter(
+                slices,
+                total,
+                Theme.of(context).colorScheme.surface,
+              ),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Uscite', style: text.bodySmall),
-                    Text(format(total), style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      format(total),
+                      style: text.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          for (final s in slices)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Container(width: 12, height: 12, decoration: BoxDecoration(color: s.color, shape: BoxShape.circle)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(s.label, overflow: TextOverflow.ellipsis)),
-                  Text('${(s.cents * 100 / total).toStringAsFixed(s.cents * 100 / total < 10 ? 1 : 0).replaceAll('.', ',')}%',
-                      style: text.bodySmall),
-                  const SizedBox(width: 12),
-                  SizedBox(width: 90, child: Text(format(s.cents), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w600))),
-                ],
-              ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final s in slices)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: s.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s.label,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.bodySmall,
+                          ),
+                        ),
+                        Text(
+                          '${(s.cents * 100 / total).toStringAsFixed(s.cents * 100 / total < 10 ? 1 : 0).replaceAll('.', ',')}%',
+                          style: text.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
@@ -73,7 +105,12 @@ class _PiePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final stroke = size.width * 0.2;
-    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
@@ -102,5 +139,6 @@ class _PiePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PiePainter old) => old.slices != slices || old.total != total || old.gap != gap;
+  bool shouldRepaint(_PiePainter old) =>
+      old.slices != slices || old.total != total || old.gap != gap;
 }

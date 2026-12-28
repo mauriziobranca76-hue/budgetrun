@@ -27,15 +27,17 @@ void main() {
     await seedIfEmpty(db);
     final acc = (await db.watchAccounts().first).first;
     final date = DateTime(2026, 12, 26);
-    await db.upsertTransaction(TransactionsCompanion.insert(
-      id: newId(),
-      kind: 'expense',
-      accountId: acc.id,
-      amountCents: 1250,
-      date: date,
-      period: Period.forDate(date, startDay: 26).key,
-      updatedAt: AppDatabase.now(),
-    ));
+    await db.upsertTransaction(
+      TransactionsCompanion.insert(
+        id: newId(),
+        kind: 'expense',
+        accountId: acc.id,
+        amountCents: 1250,
+        date: date,
+        period: Period.forDate(date, startDay: 26).key,
+        updatedAt: AppDatabase.now(),
+      ),
+    );
     final txs = await db.watchTransactions().first;
     expect(txs.single.period, '2027-01');
   });
@@ -44,15 +46,17 @@ void main() {
     await seedIfEmpty(db);
     final acc = (await db.watchAccounts().first).first;
     final id = newId();
-    await db.upsertTransaction(TransactionsCompanion.insert(
-      id: id,
-      kind: 'income',
-      accountId: acc.id,
-      amountCents: 100,
-      date: DateTime(2027, 1, 1),
-      period: '2027-01',
-      updatedAt: AppDatabase.now(),
-    ));
+    await db.upsertTransaction(
+      TransactionsCompanion.insert(
+        id: id,
+        kind: 'income',
+        accountId: acc.id,
+        amountCents: 100,
+        date: DateTime(2027, 1, 1),
+        period: '2027-01',
+        updatedAt: AppDatabase.now(),
+      ),
+    );
     await db.deleteTransaction(id);
     expect(await db.watchTransactions().first, isEmpty);
     expect((await db.select(db.transactions).get()).single.deleted, isTrue);

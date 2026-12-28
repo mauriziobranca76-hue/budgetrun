@@ -1,8 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:budgetrun/sync/snapshot.dart';
 
-Row acc(String id, String name, int t, {bool deleted = false}) =>
-    {'id': id, 'name': name, 'initialCents': 0, 'sortOrder': 0, 'updatedAt': t, 'deleted': deleted};
+Row acc(String id, String name, int t, {bool deleted = false}) => {
+  'id': id,
+  'name': name,
+  'initialCents': 0,
+  'sortOrder': 0,
+  'updatedAt': t,
+  'deleted': deleted,
+};
 
 Snapshot snap(List<Row> accounts) => {'accounts': accounts};
 
@@ -15,7 +21,10 @@ void main() {
   });
 
   test('righe nuove da remoto vengono applicate in locale', () {
-    final r = mergeSnapshots(snap([acc('a', 'Banca', 1)]), snap([acc('a', 'Banca', 1), acc('b', 'Cash', 2)]));
+    final r = mergeSnapshots(
+      snap([acc('a', 'Banca', 1)]),
+      snap([acc('a', 'Banca', 1), acc('b', 'Cash', 2)]),
+    );
     expect(r.toApplyLocal['accounts']!.map((e) => e['id']), ['b']);
     expect(r.needUpload, isFalse);
   });
@@ -33,12 +42,18 @@ void main() {
   });
 
   test('la cancellazione più recente si propaga', () {
-    final r = mergeSnapshots(snap([acc('a', 'Banca', 1)]), snap([acc('a', 'Banca', 9, deleted: true)]));
+    final r = mergeSnapshots(
+      snap([acc('a', 'Banca', 1)]),
+      snap([acc('a', 'Banca', 9, deleted: true)]),
+    );
     expect(r.toApplyLocal['accounts']!.single['deleted'], isTrue);
   });
 
   test('a parità di data resta il locale e non serve nulla', () {
-    final r = mergeSnapshots(snap([acc('a', 'X', 3)]), snap([acc('a', 'Y', 3)]));
+    final r = mergeSnapshots(
+      snap([acc('a', 'X', 3)]),
+      snap([acc('a', 'Y', 3)]),
+    );
     expect(r.merged['accounts']!.single['name'], 'X');
     expect(r.needUpload, isFalse);
     expect(r.changedLocal, isFalse);
@@ -46,8 +61,16 @@ void main() {
 
   test('le impostazioni si uniscono per chiave', () {
     final r = mergeSnapshots(
-      {'settings': [{'key': 'startDay', 'value': '26', 'updatedAt': 1}]},
-      {'settings': [{'key': 'startDay', 'value': '25', 'updatedAt': 2}]},
+      {
+        'settings': [
+          {'key': 'startDay', 'value': '26', 'updatedAt': 1},
+        ],
+      },
+      {
+        'settings': [
+          {'key': 'startDay', 'value': '25', 'updatedAt': 2},
+        ],
+      },
     );
     expect(r.toApplyLocal['settings']!.single['value'], '25');
   });

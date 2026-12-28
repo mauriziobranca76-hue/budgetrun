@@ -1,4 +1,5 @@
 import 'package:crypto/crypto.dart';
+
 import 'dart:convert';
 
 import '../core/money.dart';
@@ -32,7 +33,8 @@ class ImportRow {
   /// Id stabile: importare due volte lo stesso file non crea duplicati.
   /// [n] distingue righe identiche nello stesso file (es. due caffè uguali lo stesso giorno).
   String stableId(int n) {
-    final raw = '${date.toIso8601String()}|$cents|$note|${category ?? ''}|${account ?? ''}|${transferTo ?? ''}|$n';
+    final raw =
+        '${date.toIso8601String()}|$cents|$note|${category ?? ''}|${account ?? ''}|${transferTo ?? ''}|$n';
     return 'imp:${sha1.convert(utf8.encode(raw))}';
   }
 }
@@ -63,10 +65,23 @@ CsvParseResult parseCsv(String text) {
   }
 
   final iDate = find(['data', 'date']);
-  final iAmount = find(['importo', 'amount', 'valore', 'saldo movimento', 'total']);
+  final iAmount = find([
+    'importo',
+    'amount',
+    'valore',
+    'saldo movimento',
+    'total',
+  ]);
   final iIn = find(['entrate', 'entrata', 'avere', 'income', 'credit']);
   final iOut = find(['uscite', 'uscita', 'dare', 'expense', 'debit']);
-  final iNote = find(['descrizione', 'note', 'causale', 'dettaglio', 'description', 'memo']);
+  final iNote = find([
+    'descrizione',
+    'note',
+    'causale',
+    'dettaglio',
+    'description',
+    'memo',
+  ]);
   final iCat = find(['categoria', 'category']);
   final iAcc = find(['conto', 'account']);
   final iTr = find(['giroconto', 'trasferimento', 'transfer']);
@@ -85,7 +100,8 @@ CsvParseResult parseCsv(String text) {
     return CsvParseResult([], lines.length - 1, cols);
   }
 
-  String? cell(List<String> r, int? i) => (i == null || i >= r.length) ? null : r[i].trim();
+  String? cell(List<String> r, int? i) =>
+      (i == null || i >= r.length) ? null : r[i].trim();
 
   final rows = <ImportRow>[];
   var skipped = 0;
@@ -107,17 +123,21 @@ CsvParseResult parseCsv(String text) {
     final note = cell(r, iNote) ?? '';
     final category = cleanCategory(cell(r, iCat));
     final lower = note.toLowerCase();
-    final adjust = (lower.startsWith('introdotto il resto') || lower.startsWith('entered balance')) &&
+    final adjust =
+        (lower.startsWith('introdotto il resto') ||
+            lower.startsWith('entered balance')) &&
         (category == null || category.toLowerCase() == 'generico');
-    rows.add(ImportRow(
-      date: date,
-      cents: cents,
-      note: note,
-      category: category,
-      account: nz(cell(r, iAcc)),
-      transferTo: nz(cell(r, iTr)),
-      isBalanceAdjust: adjust,
-    ));
+    rows.add(
+      ImportRow(
+        date: date,
+        cents: cents,
+        note: note,
+        category: category,
+        account: nz(cell(r, iAcc)),
+        transferTo: nz(cell(r, iTr)),
+        isBalanceAdjust: adjust,
+      ),
+    );
   }
   return CsvParseResult(rows, skipped, cols);
 }
@@ -128,7 +148,11 @@ String? cleanCategory(String? raw) {
   if (t.isEmpty) return null;
   // Categoria eliminata in HomeMoney (testo non latino): nessuna categoria.
   if (RegExp(r'[\u0400-\u04FF]').hasMatch(t)) return null;
-  return t.split('\\').map((e) => e.trim()).where((e) => e.isNotEmpty).join(' › ');
+  return t
+      .split('\\')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .join(' › ');
 }
 
 String _norm(String s) => s.trim().toLowerCase().replaceAll('﻿', '');
@@ -137,7 +161,8 @@ String _norm(String s) => s.trim().toLowerCase().replaceAll('﻿', '');
 DateTime? parseDate(String s) {
   final t = s.trim().split(' ').first.split('T').first;
   var m = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(t);
-  if (m != null) return _ymd(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  if (m != null)
+    return _ymd(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
   m = RegExp(r'^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})$').firstMatch(t);
   if (m != null) {
     var y = int.parse(m[3]!);
@@ -156,7 +181,9 @@ DateTime? _ymd(int y, int mo, int d) {
 /// Spezza il testo in record e campi: gestisce virgolette, separatore automatico.
 List<List<String>> _records(String text) {
   final src = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-  final firstLine = src.split('\n').firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
+  final firstLine = src
+      .split('\n')
+      .firstWhere((l) => l.trim().isNotEmpty, orElse: () => '');
   final delim = [';', '\t', ',']
       .map((d) => MapEntry(d, d.allMatches(firstLine).length))
       .reduce((a, b) => b.value > a.value ? b : a)

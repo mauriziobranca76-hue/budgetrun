@@ -7,7 +7,14 @@ import 'package:budgetrun/sync/snapshot.dart';
 void main() {
   final snap = <String, List<Row>>{
     'accounts': [
-      {'id': 'a', 'name': 'Banca è à', 'initialCents': 100, 'sortOrder': 0, 'updatedAt': 5, 'deleted': false},
+      {
+        'id': 'a',
+        'name': 'Banca è à',
+        'initialCents': 100,
+        'sortOrder': 0,
+        'updatedAt': 5,
+        'deleted': false,
+      },
     ],
     'settings': [
       {'key': 'startDay', 'value': '26', 'updatedAt': 7},
@@ -32,7 +39,15 @@ void main() {
     final big = <String, List<Row>>{
       'transactions': [
         for (var i = 0; i < 4000; i++)
-          {'id': 'imp:$i', 'kind': 'expense', 'accountId': 'imp-acc:fineco', 'amountCents': i, 'note': 'Spesa $i', 'updatedAt': 1, 'deleted': false},
+          {
+            'id': 'imp:$i',
+            'kind': 'expense',
+            'accountId': 'imp-acc:fineco',
+            'amountCents': i,
+            'note': 'Spesa $i',
+            'updatedAt': 1,
+            'deleted': false,
+          },
       ],
     };
     final plain = utf8.encode(jsonEncode(big)).length;

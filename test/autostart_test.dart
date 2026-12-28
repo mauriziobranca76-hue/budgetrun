@@ -11,7 +11,8 @@ void main() {
     expect(a.enabled, isFalse);
     await a.set(true);
     expect(a.enabled, isTrue);
-    final txt = File('${tmp.path}/autostart/it.branca.budgetrun.desktop').readAsStringSync();
+    final txt = File('${tmp.path}/autostart/it.branca.budgetrun.desktop')
+        .readAsStringSync();
     expect(txt, contains('Exec=/usr/bin/budgetrun --minimized'));
     expect(txt, contains('Icon=budgetrun'));
     await a.set(false);
@@ -24,7 +25,13 @@ void main() {
     final f = File('${tmp.path}/autostart/it.branca.budgetrun.desktop')
       ..createSync(recursive: true)
       ..writeAsStringSync('[Desktop Entry]\nExec=/usr/bin/budgetrun\n');
-    await Autostart(configDir: tmp.path, executable: '/usr/bin/budgetrun').repair();
-    expect(f.readAsStringSync(), contains('Exec=/usr/bin/budgetrun --minimized'));
+    await Autostart(
+      configDir: tmp.path,
+      executable: '/usr/bin/budgetrun',
+    ).repair();
+    expect(
+      f.readAsStringSync(),
+      contains('Exec=/usr/bin/budgetrun --minimized'),
+    );
   });
 }

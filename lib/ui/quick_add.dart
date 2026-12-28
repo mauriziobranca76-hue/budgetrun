@@ -35,13 +35,15 @@ class QuickAdd {
     if (nav == null) return;
     final startDay = await db.watchStartDay().first;
     final txKind = kind == 'income' ? TxKind.income : TxKind.expense;
-    await nav.push(MaterialPageRoute(
-      builder: (_) => TxForm(
-        startDay: startDay,
-        defaultPeriod: Period.forDate(DateTime.now(), startDay: startDay),
-        initialKind: txKind,
+    await nav.push(
+      MaterialPageRoute(
+        builder: (_) => TxForm(
+          startDay: startDay,
+          defaultPeriod: Period.forDate(DateTime.now(), startDay: startDay),
+          initialKind: txKind,
+        ),
       ),
-    ));
+    );
     await _channel.invokeMethod('back');
   }
 }

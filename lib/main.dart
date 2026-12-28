@@ -39,7 +39,12 @@ Future<void> main(List<String> args) async {
   unawaited(QuickAdd.start());
   updates.loadVersion();
   // Controllo aggiornamenti a metà strada dall'avvio, senza rallentare l'apertura.
-  unawaited(Future<void>.delayed(const Duration(seconds: 6), () => updates.checkAndDownload(auto: true)));
+  unawaited(
+    Future<void>.delayed(
+      const Duration(seconds: 6),
+      () => updates.checkAndDownload(auto: true),
+    ),
+  );
   await sync.start();
 }
 
@@ -61,7 +66,9 @@ Future<void> _startTray(List<String> args) async {
     if (args.contains('--minimized')) await Tray.instance.show();
     return;
   }
-  db.watchSetting('closeToTray').listen((v) => Tray.instance.setCloseToTray(v != 'false'));
+  db
+      .watchSetting('closeToTray')
+      .listen((v) => Tray.instance.setCloseToTray(v != 'false'));
 }
 
 String _activeIconStyle = '';
@@ -78,7 +85,9 @@ class BudgetRunApp extends StatelessWidget {
         if (idx != activeUiIconStyle) {
           activeUiIconStyle = idx;
           // Le icone sono già scritte nei widget: serve rifare l'intera interfaccia (senza perdere la pagina aperta).
-          WidgetsBinding.instance.addPostFrameCallback((_) => WidgetsBinding.instance.reassembleApplication());
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => WidgetsBinding.instance.reassembleApplication(),
+          );
         }
         return _themed();
       },

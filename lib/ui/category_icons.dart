@@ -45,14 +45,34 @@ const categoryIconChoices = <String, IconData>{
 
 /// Colori tra cui scegliere (valori ARGB).
 const categoryColorChoices = <int>[
-  0xFF0F766E, 0xFF16A34A, 0xFF65A30D, 0xFFCA8A04, 0xFFEA580C, 0xFFDC2626,
-  0xFFDB2777, 0xFF9333EA, 0xFF4F46E5, 0xFF2563EB, 0xFF0891B2, 0xFF64748B,
+  // Verdi e azzurri
+  0xFF0F766E, 0xFF16A34A, 0xFF65A30D, 0xFF84CC16, 0xFF059669, 0xFF14B8A6,
+  0xFF0891B2, 0xFF06B6D4, 0xFF0EA5E9, 0xFF2563EB, 0xFF1E3A8A, 0xFF4F46E5,
+  // Viola, rosa e rossi
+  0xFF7C3AED, 0xFF9333EA, 0xFFC026D3, 0xFFDB2777, 0xFFE11D48, 0xFFDC2626,
+  // Arancio, gialli e marroni
+  0xFFEA580C, 0xFFF97316, 0xFFF59E0B, 0xFFCA8A04, 0xFFEAB308, 0xFF92400E,
+  // Neutri
+  0xFF78350F, 0xFF64748B, 0xFF475569, 0xFF334155, 0xFF78716C, 0xFF000000,
 ];
+
+/// Primo colore della tavolozza non ancora usato da [used]; finiti i colori, riparte dall'inizio.
+int freeCategoryColor(Iterable<int?> used) {
+  final taken = used.whereType<int>().toSet();
+  for (final c in categoryColorChoices) {
+    if (!taken.contains(c)) return c;
+  }
+  return categoryColorChoices[taken.length % categoryColorChoices.length];
+}
 
 /// Se la categoria non ha un'icona scelta, ne propone una dal nome (parole chiave).
 String? guessIconKey(String name, String kind) {
   // "Alloggio › Bollette": conta prima la parte più specifica (l'ultima).
-  final parts = name.split('›').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+  final parts = name
+      .split('›')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
   if (parts.length > 1) {
     for (final part in parts.reversed) {
       final k = _guess(part.toLowerCase());
@@ -91,8 +111,31 @@ String? _guess(String n) {
     ['abbonament', 'sky', 'netflix'], // -> subscription
   ];
   const keys = [
-    'cart', 'food', 'coffee', 'fuel', 'car', 'home', 'power', 'water', 'wifi', 'phone', 'health', 'pharmacy',
-    'pets', 'school', 'sport', 'movie', 'clothes', 'gift', 'flight', 'savings', 'atm', 'card', 'work', 'bill', 'subscription',
+    'cart',
+    'food',
+    'coffee',
+    'fuel',
+    'car',
+    'home',
+    'power',
+    'water',
+    'wifi',
+    'phone',
+    'health',
+    'pharmacy',
+    'pets',
+    'school',
+    'sport',
+    'movie',
+    'clothes',
+    'gift',
+    'flight',
+    'savings',
+    'atm',
+    'card',
+    'work',
+    'bill',
+    'subscription',
   ];
   for (var i = 0; i < rules.length; i++) {
     if (rules[i].any(n.contains)) return keys[i];
@@ -104,28 +147,105 @@ String? _guess(String n) {
 IconData? categoryIconData(Category? c) {
   if (c == null) return null;
   final key = c.icon ?? guessIconKey(c.name, c.kind);
-  final base = (key == null ? null : categoryIconChoices[key]) ?? (c.kind == 'income' ? Icons.payments_outlined : Icons.sell_outlined);
+  final base =
+      (key == null ? null : categoryIconChoices[key]) ??
+      (c.kind == 'income' ? Icons.payments_outlined : Icons.sell_outlined);
   return ic(base);
 }
 
 /// Le emoji si salvano come "e:🛒" nello stesso campo dell'icona.
-String? emojiOf(Category? c) => (c?.icon != null && c!.icon!.startsWith('e:')) ? c.icon!.substring(2) : null;
+String? emojiOf(Category? c) => (c?.icon != null && c!.icon!.startsWith('e:'))
+    ? c.icon!.substring(2)
+    : null;
 
 /// Emoji proposte per le categorie (si può anche scrivere o incollare qualsiasi altra).
 const categoryEmojiChoices = [
-  '🛒', '🍕', '🍔', '🍝', '🥗', '🍎', '🥖', '🍷', '☕', '🍺', '🍰', '🛍️',
-  '⛽', '🚗', '🚌', '🚆', '✈️', '🚲', '🛵', '🅿️', '🔧', '🛞', '🏠', '🛋️',
-  '💡', '🔥', '💧', '📶', '📱', '💻', '📺', '🎮', '🎬', '🎵', '📚', '🎓',
-  '🏥', '💊', '🦷', '👓', '💇', '💅', '🏋️', '⚽', '🏖️', '🏨', '🎁', '🎉',
-  '👶', '🐶', '🐱', '🌳', '👕', '👟', '💍', '🧾', '🏦', '💳', '💶', '💰',
-  '🪙', '📈', '🐷', '🛡️', '📄', '🏛️', '🧹', '🔑', '💼', '🧑‍💼', '🎯', '❤️',
+  '🛒',
+  '🍕',
+  '🍔',
+  '🍝',
+  '🥗',
+  '🍎',
+  '🥖',
+  '🍷',
+  '☕',
+  '🍺',
+  '🍰',
+  '🛍️',
+  '⛽',
+  '🚗',
+  '🚌',
+  '🚆',
+  '✈️',
+  '🚲',
+  '🛵',
+  '🅿️',
+  '🔧',
+  '🛞',
+  '🏠',
+  '🛋️',
+  '💡',
+  '🔥',
+  '💧',
+  '📶',
+  '📱',
+  '💻',
+  '📺',
+  '🎮',
+  '🎬',
+  '🎵',
+  '📚',
+  '🎓',
+  '🏥',
+  '💊',
+  '🦷',
+  '👓',
+  '💇',
+  '💅',
+  '🏋️',
+  '⚽',
+  '🏖️',
+  '🏨',
+  '🎁',
+  '🎉',
+  '👶',
+  '🐶',
+  '🐱',
+  '🌳',
+  '👕',
+  '👟',
+  '💍',
+  '🧾',
+  '🏦',
+  '💳',
+  '💶',
+  '💰',
+  '🪙',
+  '📈',
+  '🐷',
+  '🛡️',
+  '📄',
+  '🏛️',
+  '🧹',
+  '🔑',
+  '💼',
+  '🧑‍💼',
+  '🎯',
+  '❤️',
 ];
 
 /// Disegno della categoria: emoji a colori se scelta, altrimenti l'icona.
 Widget categoryGlyph(Category? c, {required Color color, double size = 24}) {
   final e = emojiOf(c);
   if (e != null) {
-    return Text(e, style: TextStyle(fontSize: size * .9, height: 1, fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji']));
+    return Text(
+      e,
+      style: TextStyle(
+        fontSize: size * .9,
+        height: 1,
+        fontFamilyFallback: const ['Noto Color Emoji', 'Apple Color Emoji'],
+      ),
+    );
   }
   return Icon(categoryIconData(c), color: color, size: size);
 }
@@ -133,11 +253,16 @@ Widget categoryGlyph(Category? c, {required Color color, double size = 24}) {
 /// Icona colorata + nome, per elenchi a discesa e righe.
 Widget categoryLabel(BuildContext context, Category c, {TextStyle? style}) {
   final color = categoryColor(c) ?? Theme.of(context).colorScheme.primary;
-  return Row(mainAxisSize: MainAxisSize.min, children: [
-    categoryGlyph(c, size: 20, color: color),
-    const SizedBox(width: 10),
-    Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis, style: style)),
-  ]);
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      categoryGlyph(c, size: 20, color: color),
+      const SizedBox(width: 10),
+      Flexible(
+        child: Text(c.name, overflow: TextOverflow.ellipsis, style: style),
+      ),
+    ],
+  );
 }
 
 Color? categoryColor(Category? c) => c?.color == null ? null : Color(c!.color!);

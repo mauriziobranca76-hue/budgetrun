@@ -8,12 +8,19 @@ void main() {
 
   test('correzione: il saldo attuale diventa quello inserito', () {
     // iniziale 1000, movimenti -300 => saldo attuale 700. Voglio 1000 => iniziale 1300.
-    final newInitial = initialFor(entered: 1000, currentBalance: 700, oldInitial: 1000);
+    final newInitial = initialFor(
+      entered: 1000,
+      currentBalance: 700,
+      oldInitial: 1000,
+    );
     expect(newInitial, 1300);
     expect(newInitial + (-300), 1000);
   });
 
   test('saldo invariato: l\'iniziale non cambia', () {
-    expect(initialFor(entered: 700, currentBalance: 700, oldInitial: 1000), 1000);
+    expect(
+      initialFor(entered: 700, currentBalance: 700, oldInitial: 1000),
+      1000,
+    );
   });
 }

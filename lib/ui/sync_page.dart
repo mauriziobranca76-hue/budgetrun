@@ -20,11 +20,19 @@ class SyncPage extends StatelessWidget {
             children: [
               Card(
                 child: ListTile(
-                  leading: Icon(sync.signedIn ? ic(Icons.cloud_done_outlined) : ic(Icons.cloud_off_outlined)),
-                  title: Text(sync.signedIn ? (sync.auth.email ?? 'Account Google') : 'Non collegato'),
-                  subtitle: Text(sync.signedIn
-                      ? 'I dati si allineano con Google Drive'
-                      : 'Accedi con Google per avere gli stessi dati su PC e telefono'),
+                  leading: Icon(
+                    sync.signedIn
+                        ? ic(Icons.cloud_done_outlined)
+                        : ic(Icons.cloud_off_outlined),
+                  ),
+                  title: Text(
+                    sync.signedIn
+                        ? (sync.auth.email ?? 'Account Google')
+                        : 'Non collegato',
+                  ),
+                  subtitle: Text(
+                    sync.signedIn ? 'I dati si allineano con Google Drive' : 'Accedi con Google per avere gli stessi dati su PC e telefono',
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -38,9 +46,17 @@ class SyncPage extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: sync.syncing ? null : sync.syncNow,
                   icon: sync.syncing
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Icon(ic(Icons.sync)),
-                  label: Text(sync.syncing ? 'Sincronizzazione in corso…' : 'Sincronizza ora'),
+                  label: Text(
+                    sync.syncing
+                        ? 'Sincronizzazione in corso…'
+                        : 'Sincronizza ora',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
@@ -51,11 +67,16 @@ class SyncPage extends StatelessWidget {
               ],
               const SizedBox(height: 16),
               if (sync.lastSync != null)
-                Text('Ultima sincronizzazione: ${DateFormat('d MMM y, HH:mm', 'it_IT').format(sync.lastSync!)}'),
+                Text(
+                  'Ultima sincronizzazione: ${DateFormat('d MMM y, HH:mm', 'it_IT').format(sync.lastSync!)}',
+                ),
               if (sync.error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(sync.error!, style: TextStyle(color: scheme.error)),
+                  child: Text(
+                    sync.error!,
+                    style: TextStyle(color: scheme.error),
+                  ),
                 ),
               const SizedBox(height: 24),
               Text(

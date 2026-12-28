@@ -26,7 +26,8 @@ class UpdateState extends ChangeNotifier {
 
   /// Controlla e, se c'è una versione nuova, la scarica subito. `auto` = all'avvio (silenzioso).
   Future<void> checkAndDownload({bool auto = false}) async {
-    if (status == UpdateStatus.checking || status == UpdateStatus.downloading) return;
+    if (status == UpdateStatus.checking || status == UpdateStatus.downloading)
+      return;
     if (auto && (await db.watchSetting('autoUpdate').first) == 'false') return;
     status = UpdateStatus.checking;
     error = null;
@@ -43,10 +44,13 @@ class UpdateState extends ChangeNotifier {
     progress = 0;
     notifyListeners();
     try {
-      file = await Updater.download(found, onProgress: (v) {
-        progress = v;
-        notifyListeners();
-      });
+      file = await Updater.download(
+        found,
+        onProgress: (v) {
+          progress = v;
+          notifyListeners();
+        },
+      );
       status = UpdateStatus.ready;
     } catch (e) {
       status = UpdateStatus.error;
@@ -70,11 +74,21 @@ class UpdateState extends ChangeNotifier {
       barrierDismissible: false,
       builder: (c) => const AlertDialog(
         title: Text('Installo l\'aggiornamento…'),
-        content: Row(children: [
-          SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 3)),
-          SizedBox(width: 16),
-          Expanded(child: Text('Conferma con la tua password quando il sistema la chiede. L\'app si riapre da sola.')),
-        ]),
+        content: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 3),
+            ),
+            SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                'Conferma con la tua password quando il sistema la chiede. L\'app si riapre da sola.',
+              ),
+            ),
+          ],
+        ),
       ),
     );
     final err = await Updater.installLinux(f);
@@ -93,16 +107,29 @@ class UpdateState extends ChangeNotifier {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Installazione non completata'),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(err),
-          const SizedBox(height: 12),
-          const Text('Puoi installarlo a mano dal terminale:'),
-          const SizedBox(height: 6),
-          SelectableText(cmd, style: const TextStyle(fontFamily: 'monospace')),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(err),
+            const SizedBox(height: 12),
+            const Text('Puoi installarlo a mano dal terminale:'),
+            const SizedBox(height: 6),
+            SelectableText(
+              cmd,
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+          ],
+        ),
         actions: [
-          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: cmd)), child: const Text('Copia comando')),
-          FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Chiudi')),
+          TextButton(
+            onPressed: () => Clipboard.setData(ClipboardData(text: cmd)),
+            child: const Text('Copia comando'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Chiudi'),
+          ),
         ],
       ),
     );
@@ -121,30 +148,49 @@ class UpdateBanner extends StatelessWidget {
       listenable: updates,
       builder: (context, _) {
         final scheme = Theme.of(context).colorScheme;
-        if (updates.status == UpdateStatus.downloading && updates.info != null) {
-          return _bar(scheme, ic(Icons.download), 'Scarico la versione ${updates.info!.version}… ${(updates.progress * 100).round()}%', null);
+        if (updates.status == UpdateStatus.downloading &&
+            updates.info != null) {
+          return _bar(
+            scheme,
+            ic(Icons.download),
+            'Scarico la versione ${updates.info!.version}… ${(updates.progress * 100).round()}%',
+            null,
+          );
         }
         if (updates.status == UpdateStatus.ready && updates.info != null) {
-          return _bar(scheme, ic(Icons.system_update), 'Aggiornamento ${updates.info!.version} pronto', FilledButton.tonal(
-            onPressed: () => updates.install(context),
-            child: const Text('Installa'),
-          ));
+          return _bar(
+            scheme,
+            ic(Icons.system_update),
+            'Aggiornamento ${updates.info!.version} pronto',
+            FilledButton.tonal(
+              onPressed: () => updates.install(context),
+              child: const Text('Installa'),
+            ),
+          );
         }
         return const SizedBox.shrink();
       },
     );
   }
 
-  Widget _bar(ColorScheme scheme, IconData icon, String text, Widget? action) => Material(
+  Widget _bar(ColorScheme scheme, IconData icon, String text, Widget? action) =>
+      Material(
         color: scheme.secondaryContainer,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(children: [
-            Icon(icon, color: scheme.onSecondaryContainer),
-            const SizedBox(width: 12),
-            Expanded(child: Text(text, style: TextStyle(color: scheme.onSecondaryContainer))),
-            if (action != null) action,
-          ]),
+          child: Row(
+            children: [
+              Icon(icon, color: scheme.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(color: scheme.onSecondaryContainer),
+                ),
+              ),
+              if (action != null) action,
+            ],
+          ),
         ),
       );
 }

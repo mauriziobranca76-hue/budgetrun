@@ -8,7 +8,8 @@ import 'package:budgetrun/core/period.dart';
 void main() {
   homeMoneyTests();
   test('CSV con punto e virgola, importo con segno e virgolette', () {
-    const csv = 'Data;Descrizione;Importo;Categoria;Conto\n'
+    const csv =
+        'Data;Descrizione;Importo;Categoria;Conto\n'
         '26/12/2026;"Spesa; Coop";-45,30;Spesa alimentare;Banca\n'
         '25/12/2026;Stipendio;1.800,00;Stipendio;Banca\n'
         'data errata;X;1,00;;\n';
@@ -23,7 +24,8 @@ void main() {
   });
 
   test('colonne Entrate/Uscite separate', () {
-    const csv = 'Data,Descrizione,Entrate,Uscite\n2027-01-05,Rimborso,20.50,\n2027-01-06,Bar,,3.20\n';
+    const csv =
+        'Data,Descrizione,Entrate,Uscite\n2027-01-05,Rimborso,20.50,\n2027-01-06,Bar,,3.20\n';
     final r = parseCsv(csv);
     expect(r.rows.map((e) => e.cents), [2050, -320]);
   });
@@ -33,12 +35,23 @@ void main() {
     expect(r.rows, isEmpty);
   });
 
-  test('id stabili: stesso file -> stessi id, righe identiche distinte da n', () {
-    final a = ImportRow(date: DateTime(2027, 1, 1), cents: -100, note: 'caffè');
-    final b = ImportRow(date: DateTime(2027, 1, 1), cents: -100, note: 'caffè');
-    expect(a.stableId(0), b.stableId(0));
-    expect(a.stableId(0), isNot(a.stableId(1)));
-  });
+  test(
+    'id stabili: stesso file -> stessi id, righe identiche distinte da n',
+    () {
+      final a = ImportRow(
+        date: DateTime(2027, 1, 1),
+        cents: -100,
+        note: 'caffè',
+      );
+      final b = ImportRow(
+        date: DateTime(2027, 1, 1),
+        cents: -100,
+        note: 'caffè',
+      );
+      expect(a.stableId(0), b.stableId(0));
+      expect(a.stableId(0), isNot(a.stableId(1)));
+    },
+  );
 
   test('data dei ricorrenti con inizio periodo 26', () {
     final p = Period.parse('2027-01');
@@ -50,7 +63,8 @@ void main() {
 
 void homeMoneyTests() {
   group('formato HomeMoney', () {
-    const sample = '﻿date;account;category;total;currency;description;transfer\r\n'
+    const sample =
+        '﻿date;account;category;total;currency;description;transfer\r\n'
         '12/06/2019;Sella;Generico;3712,54;€;Introdotto il resto: 3293.54 €;\r\n'
         '13/06/2019;Fineco;Alloggio\\Bollette;-33,74;€;Telecom;\r\n'
         '10/12/2020;Fineco;;-2000,00;€;risparmi;Sella\r\n'
@@ -72,7 +86,11 @@ void homeMoneyTests() {
 
   test('file reale di HomeMoney (se presente nella cartella)', () {
     final dir = Directory('.');
-    final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.export.csv')).toList();
+    final files = dir
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.export.csv'))
+        .toList();
     if (files.isEmpty) return;
     final r = parseCsv(files.first.readAsStringSync());
     expect(r.rows.length, greaterThan(3000));

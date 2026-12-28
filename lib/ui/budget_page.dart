@@ -138,14 +138,20 @@ class _BudgetPageState extends State<BudgetPage> {
                   (s, c) => s + (budgets[c.id]?.amountCents ?? 0),
                 );
 
+                // Chi non ha un colore scelto ne riceve uno diverso dagli altri,
+                // così le fette del grafico si distinguono.
+                final used = <int?>[for (final c in cats) c.color];
+                final colorOf = <String, Color>{};
+                for (final c in expCats) {
+                  final v = c.color ?? freeCategoryColor(used);
+                  if (c.color == null) used.add(v);
+                  colorOf[c.id] = Color(v);
+                }
+
                 final slices = [
                   for (final c in expCats)
                     if (sum('expense', c.id) > 0)
-                      PieSlice(
-                        c.name,
-                        sum('expense', c.id),
-                        categoryColor(c) ?? scheme.primary,
-                      ),
+                      PieSlice(c.name, sum('expense', c.id), colorOf[c.id]!),
                   if (uncategorizedExp > 0)
                     PieSlice(
                       'Senza categoria',
@@ -165,8 +171,7 @@ class _BudgetPageState extends State<BudgetPage> {
                       ]
                     : slices;
 
-                return ListView(
-                  padding: const EdgeInsets.only(bottom: 32),
+                return Column(
                   children: [
                     Row(
                       children: [
@@ -234,52 +239,60 @@ class _BudgetPageState extends State<BudgetPage> {
                         ),
                       ),
                     ),
-                    const Divider(),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Text('Uscite per categoria'),
-                    ),
-                    for (final c in expCats)
-                      _row(c, sum('expense', c.id), budgets[c.id], scheme),
-                    if (uncategorizedExp > 0)
-                      ListTile(
-                        title: const Text('Senza categoria'),
-                        trailing: Text(formatCents(uncategorizedExp)),
-                      ),
-                    const Divider(),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Text('Entrate per categoria'),
-                    ),
-                    for (final c in incCats)
-                      if (sum('income', c.id) > 0)
-                        ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor:
-                                (categoryColor(c) ?? scheme.primary).withValues(
-                                  alpha: .14,
-                                ),
-                            child: categoryGlyph(
-                              c,
-                              color: categoryColor(c) ?? scheme.primary,
-                            ),
-                          ),
-                          title: Text(c.name),
-                          trailing: Text(formatCents(sum('income', c.id))),
-                        ),
-                    if (sum('income', null) > 0)
-                      ListTile(
-                        title: const Text('Senza categoria'),
-                        trailing: Text(formatCents(sum('income', null))),
-                      ),
-                    if (shown.isNotEmpty) ...[
-                      const Divider(),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: Text('Dove vanno le spese'),
-                      ),
+                    if (shown.isNotEmpty)
                       SpendingPie(slices: shown, format: formatCents),
-                    ],
+                    const Divider(height: 1),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 32),
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Text('Uscite per categoria'),
+                          ),
+                          for (final c in expCats)
+                            _row(
+                              c,
+                              sum('expense', c.id),
+                              budgets[c.id],
+                              scheme,
+                              colorOf[c.id]!,
+                            ),
+                          if (uncategorizedExp > 0)
+                            ListTile(
+                              title: const Text('Senza categoria'),
+                              trailing: Text(formatCents(uncategorizedExp)),
+                            ),
+                          const Divider(),
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                            child: Text('Entrate per categoria'),
+                          ),
+                          for (final c in incCats)
+                            if (sum('income', c.id) > 0)
+                              ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      (categoryColor(c) ?? scheme.primary)
+                                          .withValues(alpha: .14),
+                                  child: categoryGlyph(
+                                    c,
+                                    color: categoryColor(c) ?? scheme.primary,
+                                  ),
+                                ),
+                                title: Text(c.name),
+                                trailing: Text(
+                                  formatCents(sum('income', c.id)),
+                                ),
+                              ),
+                          if (sum('income', null) > 0)
+                            ListTile(
+                              title: const Text('Senza categoria'),
+                              trailing: Text(formatCents(sum('income', null))),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },
@@ -290,10 +303,9 @@ class _BudgetPageState extends State<BudgetPage> {
     );
   }
 
-  Widget _row(Category c, int spent, Budget? b, ColorScheme scheme) {
+  Widget _row(Category c, int spent, Budget? b, ColorScheme scheme, Color cc) {
     final budget = b?.amountCents ?? 0;
     final over = budget > 0 && spent > budget;
-    final cc = categoryColor(c) ?? scheme.primary;
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: cc.withValues(alpha: .14),

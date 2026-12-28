@@ -35,8 +35,11 @@ class MergeResult {
 }
 
 bool _differs(Row a, Row b) => jsonEncode(_sorted(a)) != jsonEncode(_sorted(b));
-Map<String, dynamic> _sorted(Row r) => {for (final k in (r.keys.toList()..sort())) k: r[k]};
-int _score(Row r) => r.values.where((v) => v != null && v != '' && v != false).length;
+Map<String, dynamic> _sorted(Row r) => {
+  for (final k in (r.keys.toList()..sort())) k: r[k],
+};
+int _score(Row r) =>
+    r.values.where((v) => v != null && v != '' && v != false).length;
 
 int _ts(Row r) => (r['updatedAt'] as num?)?.toInt() ?? 0;
 
@@ -47,8 +50,12 @@ MergeResult mergeSnapshots(Snapshot local, Snapshot? remote) {
 
   for (final entry in tableKeys.entries) {
     final name = entry.key, key = entry.value;
-    final l = {for (final r in local[name] ?? const <Row>[]) r[key].toString(): r};
-    final rm = {for (final r in remote?[name] ?? const <Row>[]) r[key].toString(): r};
+    final l = {
+      for (final r in local[name] ?? const <Row>[]) r[key].toString(): r,
+    };
+    final rm = {
+      for (final r in remote?[name] ?? const <Row>[]) r[key].toString(): r,
+    };
     final out = <Row>[], toLocal = <Row>[];
 
     for (final id in {...l.keys, ...rm.keys}) {

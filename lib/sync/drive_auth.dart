@@ -30,14 +30,18 @@ abstract class DriveAuth {
   /// Da chiamare se l'API risponde 401: scarta il token in cache.
   void invalidateToken();
 
-  static DriveAuth create() => Platform.isAndroid ? AndroidDriveAuth() : DesktopDriveAuth();
+  static DriveAuth create() =>
+      Platform.isAndroid ? AndroidDriveAuth() : DesktopDriveAuth();
 }
 
 Future<String?> _fetchEmail(String token) async {
   try {
-    final r = await http.get(Uri.parse('https://openidconnect.googleapis.com/v1/userinfo'),
-        headers: {'Authorization': 'Bearer $token'});
-    if (r.statusCode == 200) return (jsonDecode(r.body) as Map)['email'] as String?;
+    final r = await http.get(
+      Uri.parse('https://openidconnect.googleapis.com/v1/userinfo'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (r.statusCode == 200)
+      return (jsonDecode(r.body) as Map)['email'] as String?;
   } catch (_) {}
   return null;
 }
@@ -53,7 +57,12 @@ class AndroidDriveAuth implements DriveAuth {
   String? _token;
   DateTime _expiry = DateTime.fromMillisecondsSinceEpoch(0);
 
-  Future<File> _file() async => File(p.join((await getApplicationSupportDirectory()).path, 'google-account.json'));
+  Future<File> _file() async => File(
+    p.join(
+      (await getApplicationSupportDirectory()).path,
+      'google-account.json',
+    ),
+  );
 
   @override
   Future<void> restore() async {
@@ -82,7 +91,8 @@ class AndroidDriveAuth implements DriveAuth {
   @override
   Future<void> signIn() async {
     await _init();
-    final authz = await GoogleSignIn.instance.authorizationClient.authorizeScopes(OAuthConfig.scopes);
+    final authz = await GoogleSignIn.instance.authorizationClient
+        .authorizeScopes(OAuthConfig.scopes);
     _token = authz.accessToken;
     _expiry = DateTime.now().add(const Duration(minutes: 50));
     _email = await _fetchEmail(authz.accessToken);
@@ -95,7 +105,9 @@ class AndroidDriveAuth implements DriveAuth {
     try {
       await _init();
       if (_token != null) {
-        await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(accessToken: _token!);
+        await GoogleSignIn.instance.authorizationClient.clearAuthorizationToken(
+          accessToken: _token!,
+        );
       }
       await GoogleSignIn.instance.signOut();
     } catch (_) {}
@@ -112,8 +124,13 @@ class AndroidDriveAuth implements DriveAuth {
     if (_token != null && DateTime.now().isBefore(_expiry)) return _token!;
     await _init();
     // Rinnovo in silenzio; se il permesso è stato revocato serve un nuovo accesso.
-    final authz = await GoogleSignIn.instance.authorizationClient.authorizationForScopes(OAuthConfig.scopes) ??
-        await GoogleSignIn.instance.authorizationClient.authorizeScopes(OAuthConfig.scopes);
+    final authz =
+        await GoogleSignIn.instance.authorizationClient.authorizationForScopes(
+          OAuthConfig.scopes,
+        ) ??
+        await GoogleSignIn.instance.authorizationClient.authorizeScopes(
+          OAuthConfig.scopes,
+        );
     _token = authz.accessToken;
     _expiry = DateTime.now().add(const Duration(minutes: 50));
     return _token!;
@@ -151,7 +168,9 @@ class DesktopDriveAuth implements DriveAuth {
 
   Future<void> _save() async {
     final f = await _file();
-    await f.writeAsString(jsonEncode({'refreshToken': _refresh, 'email': _email}));
+    await f.writeAsString(
+      jsonEncode({'refreshToken': _refresh, 'email': _email}),
+    );
     // Contiene il refresh token: leggibile solo dall'utente.
     if (!Platform.isWindows) await Process.run('chmod', ['600', f.path]);
   }
@@ -164,16 +183,21 @@ class DesktopDriveAuth implements DriveAuth {
 
   static String _rand(int bytes) {
     final r = Random.secure();
-    return base64UrlEncode(List.generate(bytes, (_) => r.nextInt(256))).replaceAll('=', '');
+    return base64UrlEncode(List.generate(bytes, (_) => r.nextInt(256)))
+        .replaceAll('=', '');
   }
 
   @override
   Future<void> signIn() async {
     if (!OAuthConfig.desktopConfigured) {
-      throw StateError('ID client Google mancante: compila con --dart-define-from-file=google-oauth.json');
+      throw StateError(
+        'ID client Google mancante: compila con --dart-define-from-file=google-oauth.json',
+      );
     }
     final verifier = _rand(64);
-    final challenge = base64UrlEncode(sha256.convert(utf8.encode(verifier)).bytes).replaceAll('=', '');
+    final challenge = base64UrlEncode(
+      sha256.convert(utf8.encode(verifier)).bytes,
+    ).replaceAll('=', '');
     final state = _rand(24);
 
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -182,13 +206,16 @@ class DesktopDriveAuth implements DriveAuth {
       final q = req.uri.queryParameters;
       final ok = q['code'] != null && q['state'] == state;
       req.response.headers.contentType = ContentType.html;
-      req.response.write('<html><head><meta charset="utf-8"><title>BudgetRun</title></head>'
-          '<body style="font-family:sans-serif;text-align:center;padding-top:80px">'
-          '<h1>${ok ? 'Accesso completato' : 'Accesso non riuscito'}</h1>'
-          '<p>${ok ? 'Puoi chiudere questa scheda e tornare a BudgetRun.' : (q['error'] ?? 'Richiesta non valida')}</p>'
-          '</body></html>');
+      req.response.write(
+        '<html><head><meta charset="utf-8"><title>BudgetRun</title></head>'
+        '<body style="font-family:sans-serif;text-align:center;padding-top:80px">'
+        '<h1>${ok ? 'Accesso completato' : 'Accesso non riuscito'}</h1>'
+        '<p>${ok ? 'Puoi chiudere questa scheda e tornare a BudgetRun.' : (q['error'] ?? 'Richiesta non valida')}</p>'
+        '</body></html>',
+      );
       await req.response.close();
-      if ((q['code'] != null || q['error'] != null) && !done.isCompleted) done.complete(q);
+      if ((q['code'] != null || q['error'] != null) && !done.isCompleted)
+        done.complete(q);
     });
 
     try {
@@ -209,29 +236,42 @@ class DesktopDriveAuth implements DriveAuth {
       }
       final params = await done.future.timeout(const Duration(minutes: 5));
       if (params['error'] != null) throw StateError(params['error']!);
-      if (params['state'] != state) throw StateError('Risposta non valida (state)');
+      if (params['state'] != state)
+        throw StateError('Risposta non valida (state)');
 
-      final res = await http.post(Uri.parse('https://oauth2.googleapis.com/token'), body: {
-        'client_id': OAuthConfig.desktopClientId,
-        'client_secret': OAuthConfig.desktopClientSecret,
-        'code': params['code']!,
-        'code_verifier': verifier,
-        'redirect_uri': redirect,
-        'grant_type': 'authorization_code',
-      });
+      final res = await http.post(
+        Uri.parse('https://oauth2.googleapis.com/token'),
+        body: {
+          'client_id': OAuthConfig.desktopClientId,
+          'client_secret': OAuthConfig.desktopClientSecret,
+          'code': params['code']!,
+          'code_verifier': verifier,
+          'redirect_uri': redirect,
+          'grant_type': 'authorization_code',
+        },
+      );
       final j = jsonDecode(res.body) as Map<String, dynamic>;
-      if (res.statusCode != 200) throw StateError((j['error_description'] ?? j['error'] ?? 'HTTP ${res.statusCode}').toString());
+      if (res.statusCode != 200)
+        throw StateError(
+          (j['error_description'] ?? j['error'] ?? 'HTTP ${res.statusCode}')
+              .toString(),
+        );
 
       final granted = ((j['scope'] as String?) ?? '').split(' ');
       final refresh = j['refresh_token'] as String?;
-      if (refresh == null) throw StateError('Google non ha restituito il refresh token');
+      if (refresh == null)
+        throw StateError('Google non ha restituito il refresh token');
       if (!granted.contains(OAuthConfig.driveScope)) {
         await _revoke(refresh);
-        throw StateError('Non hai concesso l\'accesso a Google Drive: ripeti l\'accesso e lascia spuntata la casella su Drive.');
+        throw StateError(
+          'Non hai concesso l\'accesso a Google Drive: ripeti l\'accesso e lascia spuntata la casella su Drive.',
+        );
       }
       _refresh = refresh;
       _token = j['access_token'] as String;
-      _expiry = DateTime.now().add(Duration(seconds: ((j['expires_in'] as num?) ?? 3600).toInt() - 60));
+      _expiry = DateTime.now().add(
+        Duration(seconds: ((j['expires_in'] as num?) ?? 3600).toInt() - 60),
+      );
       _email = await _fetchEmail(_token!);
       await _save();
     } finally {
@@ -241,7 +281,10 @@ class DesktopDriveAuth implements DriveAuth {
 
   Future<void> _revoke(String token) async {
     try {
-      await http.post(Uri.parse('https://oauth2.googleapis.com/revoke'), body: {'token': token});
+      await http.post(
+        Uri.parse('https://oauth2.googleapis.com/revoke'),
+        body: {'token': token},
+      );
     } catch (_) {}
   }
 
@@ -261,16 +304,25 @@ class DesktopDriveAuth implements DriveAuth {
     if (_token != null && DateTime.now().isBefore(_expiry)) return _token!;
     final r = _refresh;
     if (r == null) throw StateError('Non collegato a Google');
-    final res = await http.post(Uri.parse('https://oauth2.googleapis.com/token'), body: {
-      'client_id': OAuthConfig.desktopClientId,
-      'client_secret': OAuthConfig.desktopClientSecret,
-      'refresh_token': r,
-      'grant_type': 'refresh_token',
-    });
+    final res = await http.post(
+      Uri.parse('https://oauth2.googleapis.com/token'),
+      body: {
+        'client_id': OAuthConfig.desktopClientId,
+        'client_secret': OAuthConfig.desktopClientSecret,
+        'refresh_token': r,
+        'grant_type': 'refresh_token',
+      },
+    );
     final j = jsonDecode(res.body) as Map<String, dynamic>;
-    if (res.statusCode != 200) throw StateError((j['error_description'] ?? j['error'] ?? 'Rinnovo accesso non riuscito').toString());
+    if (res.statusCode != 200)
+      throw StateError(
+        (j['error_description'] ?? j['error'] ?? 'Rinnovo accesso non riuscito')
+            .toString(),
+      );
     _token = j['access_token'] as String;
-    _expiry = DateTime.now().add(Duration(seconds: ((j['expires_in'] as num?) ?? 3600).toInt() - 60));
+    _expiry = DateTime.now().add(
+      Duration(seconds: ((j['expires_in'] as num?) ?? 3600).toInt() - 60),
+    );
     return _token!;
   }
 

@@ -17,13 +17,29 @@ void main() {
   test('icona e colore scelti si salvano e si possono togliere', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    await db.upsertCategory(CategoriesCompanion.insert(
-        id: 'c1', name: 'Auto', kind: 'expense', icon: const Value('car'), color: const Value(0xFF2563EB), updatedAt: 1));
+    await db.upsertCategory(
+      CategoriesCompanion.insert(
+        id: 'c1',
+        name: 'Auto',
+        kind: 'expense',
+        icon: const Value('car'),
+        color: const Value(0xFF2563EB),
+        updatedAt: 1,
+      ),
+    );
     var c = (await db.watchCategories().first).firstWhere((x) => x.id == 'c1');
     expect(c.icon, 'car');
     expect(c.color, 0xFF2563EB);
-    await db.upsertCategory(CategoriesCompanion.insert(
-        id: 'c1', name: 'Auto', kind: 'expense', icon: const Value(null), color: const Value(null), updatedAt: 2));
+    await db.upsertCategory(
+      CategoriesCompanion.insert(
+        id: 'c1',
+        name: 'Auto',
+        kind: 'expense',
+        icon: const Value(null),
+        color: const Value(null),
+        updatedAt: 2,
+      ),
+    );
     c = (await db.watchCategories().first).firstWhere((x) => x.id == 'c1');
     expect(c.icon, isNull);
     expect(c.color, isNull);
@@ -32,9 +48,25 @@ void main() {
 
 void emojiTests() {
   test('emoji come icona della categoria', () {
-    const c = Category(id: 'x', name: 'Spesa', kind: 'expense', icon: 'e:🛒', color: null, updatedAt: 1, deleted: false);
+    const c = Category(
+      id: 'x',
+      name: 'Spesa',
+      kind: 'expense',
+      icon: 'e:🛒',
+      color: null,
+      updatedAt: 1,
+      deleted: false,
+    );
     expect(emojiOf(c), '🛒');
-    const d = Category(id: 'y', name: 'Auto', kind: 'expense', icon: 'car', color: null, updatedAt: 1, deleted: false);
+    const d = Category(
+      id: 'y',
+      name: 'Auto',
+      kind: 'expense',
+      icon: 'car',
+      color: null,
+      updatedAt: 1,
+      deleted: false,
+    );
     expect(emojiOf(d), isNull);
     expect(categoryIconData(c), isNotNull);
   });

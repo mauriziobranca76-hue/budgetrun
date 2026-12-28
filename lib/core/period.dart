@@ -10,7 +10,8 @@ class Period {
 
   /// Periodo a cui appartiene [date] in base al giorno di inizio [startDay].
   factory Period.forDate(DateTime date, {int startDay = 1}) {
-    if (startDay <= 1 || date.day < startDay) return Period(date.year, date.month);
+    if (startDay <= 1 || date.day < startDay)
+      return Period(date.year, date.month);
     return Period(date.year, date.month).next;
   }
 
@@ -22,8 +23,10 @@ class Period {
 
   String get key => '$year-${month.toString().padLeft(2, '0')}';
 
-  Period get next => month == 12 ? Period(year + 1, 1) : Period(year, month + 1);
-  Period get previous => month == 1 ? Period(year - 1, 12) : Period(year, month - 1);
+  Period get next =>
+      month == 12 ? Period(year + 1, 1) : Period(year, month + 1);
+  Period get previous =>
+      month == 1 ? Period(year - 1, 12) : Period(year, month - 1);
 
   /// Primo giorno (incluso) del periodo.
   DateTime start({int startDay = 1}) {
@@ -45,7 +48,8 @@ class Period {
   }
 
   @override
-  bool operator ==(Object other) => other is Period && other.year == year && other.month == month;
+  bool operator ==(Object other) =>
+      other is Period && other.year == year && other.month == month;
 
   @override
   int get hashCode => Object.hash(year, month);
