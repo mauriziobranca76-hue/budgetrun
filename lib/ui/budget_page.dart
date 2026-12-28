@@ -137,9 +137,31 @@ class _BudgetPageState extends State<BudgetPage> {
                 final setAside = txs
                     .where((t) => t.kind == 'transfer' && t.saving)
                     .fold(0, (s, t) => s + t.amountCents);
+                // Previste: spese programmate nel periodo, non ancora confermate.
+                final plannedExp = (ts.data ?? const <Transaction>[])
+                    .where(
+                      (t) =>
+                          t.period == _period.key &&
+                          t.planned &&
+                          t.kind == 'expense' &&
+                          (_accountId == null || t.accountId == _accountId),
+                    )
+                    .fold(0, (s, t) => s + t.amountCents);
                 final totalExp = txs
                     .where((t) => t.kind == 'expense')
                     .fold(0, (s, t) => s + t.amountCents);
+                // Entrate previste: si sommano alle entrate già confermate.
+                final plannedInc = (ts.data ?? const <Transaction>[])
+                    .where(
+                      (t) =>
+                          t.period == _period.key &&
+                          t.planned &&
+                          t.kind == 'income' &&
+                          (_accountId == null || t.accountId == _accountId),
+                    )
+                    .fold(0, (s, t) => s + t.amountCents);
+                final int income = totalInc + plannedInc;
+                final int diff = income - totalExp - plannedExp - setAside;
                 final totalBudget = expCats.fold(
                   0,
                   (s, c) => s + (budgets[c.id]?.amountCents ?? 0),
@@ -233,7 +255,7 @@ class _BudgetPageState extends State<BudgetPage> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                       child: Row(
                         children: [
-                          _stat('Entrate', formatCents(totalInc), null),
+                          _stat('Entrate', formatCents(income), null),
                           _stat(
                             'Uscite',
                             formatCents(totalExp),
@@ -244,19 +266,13 @@ class _BudgetPageState extends State<BudgetPage> {
                                 ? 'su ${formatCents(totalBudget)}'
                                 : null,
                           ),
-                          if (setAside != 0)
-                            _stat(
-                              'Messo da parte',
-                              formatCents(setAside),
-                              null,
-                            ),
+                          _stat('Previste', formatCents(plannedExp), null),
                           _stat(
                             'Differenza',
-                            formatCents(totalInc - totalExp - setAside),
-                            totalInc - totalExp - setAside < 0
-                                ? scheme.error
-                                : null,
+                            formatCents(diff),
+                            diff < 0 ? scheme.error : null,
                           ),
+                          _stat('Messo da parte', formatCents(setAside), null),
                         ],
                       ),
                     ),
@@ -333,11 +349,9 @@ class _BudgetPageState extends State<BudgetPage> {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            label,
-            style: small,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label, style: small, maxLines: 1),
           ),
           FittedBox(
             fit: BoxFit.scaleDown,
